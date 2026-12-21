@@ -1,0 +1,71 @@
+# 瓜子 / 金牌 域名自动维护（GitHub Actions）
+# 放在仓库的 .github/workflows/refresh-domains.yml
+# 前置：脚本在 scripts/auto_domains.py，配置在 zy/wpgz.json（按你的实际路径改）
+name: refresh-domains
+
+on:
+  schedule:
+    - cron: "30 22 * * *"      # UTC 22:30 = 北京时间 06:30
+  workflow_dispatch:            # 支持手动点按钮跑
+  push:
+    paths:
+      - "scripts/auto_domains.py"
+      - ".github/workflows/refresh-domains.yml"
+
+permissions:
+  contents: write               # 需要写权限才能把改好的 json 提交回去
+
+concurrency:
+  group: refresh-domains
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 拉取仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 探活并改写域名
+        id: probe
+        continue-on-error: true          # 先跑完，后面再按结果判定是否失败
+        run: |
+          python scripts/auto_domains.py \
+            --json zy/wpgz.json \
+            --timeout 18 \
+            --retries 3 \
+            --summary summary.md
+
+      - name: 写入运行摘要
+        if: always()
+        run: |
+          if [ -f summary.md ]; then
+            cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "没有生成 summary.md，可能脚本提前异常退出" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 提交变更（仅当域名有变化）
+        if: always()
+        run: |
+          if git diff --quiet -- zy/wpgz.json; then
+            echo "域名无变化，跳过提交"
+          else
+            git config user.name  "domain-bot"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add zy/wpgz.json
+            git commit -m "auto: refresh guazi/jinpai domains"
+            git push
+          fi
+
+      - name: 结果判定
+        if: steps.probe.outcome == 'failure'
+        run: |
+          echo "::error::有站点全部探活失败，见上方汇总。通常是域名全换，或协议升级需要重出 jar。"
+          exit 1
