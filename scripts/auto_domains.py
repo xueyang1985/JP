@@ -225,26 +225,62 @@ def rewrite(path, guazi, jinpai, dry=False):
     return conf, changed
 
 
-def write_summary(path, guazi, jinpai, ok, changed):
+def now_cst():
+    """北京时间（UTC+8），不依赖 tzdata，Windows/Linux 通用。"""
+    t = time.gmtime(time.time() + 8 * 3600)
+    return time.strftime("%Y-%m-%d %H:%M:%S", t)
+
+
+def write_summary(path, g_real, j_real, g_used, j_used, changed):
+    ok = bool(g_real) and bool(j_real)
     lines = ["## 瓜子 / 金牌 域名探活汇总", ""]
-    lines.append("| 站点 | 在线 | 首选域名 |")
+    lines.append("时间：%s (北京时间)" % now_cst())
+    lines.append("")
+    lines.append("| 站点 | 实测在线 | 首选域名 |")
     lines.append("| --- | --- | --- |")
-    lines.append("| 瓜子 | %d | %s |" % (len(guazi), guazi[0] if guazi else "-"))
-    lines.append("| 金牌 | %d | %s |" % (len(jinpai), jinpai[0] if jinpai else "-"))
+    lines.append("| 瓜子 | %d | %s |" % (len(g_real), g_real[0] if g_real else "-"))
+    lines.append("| 金牌 | %d | %s |" % (len(j_real), j_real[0] if j_real else "-"))
     lines.append("")
     lines.append("状态：%s" % ("✅ 正常" if ok else "❌ 有站点全部探活失败，需要人工确认域名或协议"))
+    if not g_real:
+        lines.append("")
+        lines.append("> 瓜子 0 个在线域名，本次已回退到内置种子域名写入（防止线路被清空），需人工排查。")
+    if not j_real:
+        lines.append("")
+        lines.append("> 金牌 0 个在线域名，本次已回退到内置种子域名写入（防止线路被清空），需人工排查。")
     if changed:
         lines.append("")
         lines.append("本次更新线路：%s" % "、".join("%s(%d→%d)" % c for c in changed))
-    if guazi:
+    if g_used:
         lines.append("")
-        lines.append("瓜子在线域名：" + " ".join("`%s`" % d.replace("https://", "") for d in guazi))
-    if jinpai:
+        lines.append("瓜子写入域名：" + " ".join("`%s`" % d.replace("https://", "") for d in g_used))
+    if j_used:
         lines.append("")
-        lines.append("金牌在线域名：" + " ".join("`%s`" % d.replace("https://", "") for d in jinpai))
+        lines.append("金牌写入域名：" + " ".join("`%s`" % d.replace("https://", "") for d in j_used))
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("  汇总已写入 %s" % path)
+
+
+def write_heartbeat(path, g_real, j_real, g_used, j_used):
+    """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
+    ok = bool(g_real) and bool(j_real)
+    lines = [
+        "# 自动探活心跳（GitHub Actions 每天北京时间 06:30 更新）",
+        "last_run: %s (Asia/Shanghai)" % now_cst(),
+        "guazi_alive: %d" % len(g_real),
+        "jinpai_alive: %d" % len(j_real),
+        "guazi_first: %s" % (g_used[0] if g_used else "-"),
+        "jinpai_first: %s" % (j_used[0] if j_used else "-"),
+        "status: %s" % ("OK" if ok else "FAILED（有站点全部探不到，已回退种子域名，请看 Actions 汇总）"),
+        "",
+    ]
+    d = os.path.dirname(os.path.abspath(path))
+    if d and not os.path.isdir(d):
+        os.makedirs(d, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print("  心跳已写入 %s" % path)
 
 
 def main():
@@ -254,6 +290,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=10)
     ap.add_argument("--retries", type=int, default=2, help="探活失败重试轮数（默认 2）")
     ap.add_argument("--summary", default="", help="把汇总写成 markdown 文件（给 GitHub Actions 用）")
+    ap.add_argument("--heartbeat", default="", help="心跳文件路径：每次运行都写入时间和在线数，防止仓库 60 天无活动被停用定时任务")
     args = ap.parse_args()
 
     print("① 抓取社区多仓里的域名 ...")
@@ -268,9 +305,10 @@ def main():
     g_alive = alive(g_cand, lambda d: probe_guazi(d, args.timeout), "瓜子", args.retries)
     j_alive = alive(j_cand, lambda d: probe_jinpai(d, args.timeout), "金牌", args.retries)
 
-    if not g_alive:
+    g_real, j_real = list(g_alive), list(j_alive)          # 实测结果（不含回退），用于判定和告警
+    if not g_real:
         print("!! 瓜子全部探活失败：要么域名全换，要么协议变了（需要重出 jar）")
-    if not j_alive:
+    if not j_real:
         print("!! 金牌全部探活失败：同上")
     if not g_alive:
         g_alive = SEED["guazi"][:]
@@ -280,9 +318,11 @@ def main():
     print("④ 改写配置 ...")
     _, conf_changed = rewrite(args.json, g_alive, j_alive, args.dry_run)
 
-    ok = bool(g_alive) and bool(j_alive)
+    ok = bool(g_real) and bool(j_real)
     if args.summary:
-        write_summary(args.summary, g_alive, j_alive, ok, conf_changed)
+        write_summary(args.summary, g_real, j_real, g_alive, j_alive, conf_changed)
+    if args.heartbeat:
+        write_heartbeat(args.heartbeat, g_real, j_real, g_alive, j_alive)
     print("⑤ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
