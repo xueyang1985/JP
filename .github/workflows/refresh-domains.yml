@@ -55,23 +55,32 @@ jobs:
       - name: 提交变更（域名或心跳有变化时）
         if: always()
         run: |
-          if git diff --quiet -- zy/wpgz.json zy/heartbeat.txt; then
-            echo "域名与心跳均无变化，跳过提交"
-            exit 0
-          fi
+          mkdir -p /tmp/keep
+          cp -f zy/wpgz.json /tmp/keep/wpgz.json 2>/dev/null || true
+          cp -f zy/heartbeat.txt /tmp/keep/heartbeat.txt 2>/dev/null || true
           git config user.name  "domain-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add zy/wpgz.json zy/heartbeat.txt
-          git commit -m "auto: refresh guazi/jinpai domains"
-          for i in 1 2 3; do
-            if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push; then
-              echo "推送成功"
+          # 不用 rebase：并发运行 rebase 同一文件必冲突。
+          # 改成「拉最新远端 → 把本次生成结果覆盖上去 → 提交 → 推送」，失败就再来一轮。
+          for i in 1 2 3 4 5; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            cp -f /tmp/keep/wpgz.json zy/wpgz.json 2>/dev/null || true
+            cp -f /tmp/keep/heartbeat.txt zy/heartbeat.txt 2>/dev/null || true
+            git add zy/wpgz.json zy/heartbeat.txt
+            if git diff --cached --quiet; then
+              echo "内容与远端一致，无需提交"
               exit 0
             fi
-            echo "第 $i 次推送失败，3 秒后重试"
+            git commit -q -m "auto: refresh guazi/jinpai domains"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "推送成功（第 $i 轮）"
+              exit 0
+            fi
+            echo "第 $i 轮推送被拒，3 秒后基于最新远端重试"
             sleep 3
           done
-          echo "::error::连续三次推送失败，可能是并发运行冲突"
+          echo "::error::连续多轮推送失败，请检查仓库写权限或并发情况"
           exit 1
 
       - name: 结果判定
