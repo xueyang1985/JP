@@ -40,7 +40,8 @@ jobs:
             --json zy/wpgz.json \
             --timeout 18 \
             --retries 3 \
-            --summary summary.md
+            --summary summary.md \
+            --heartbeat zy/heartbeat.txt
 
       - name: 写入运行摘要
         if: always()
@@ -51,16 +52,16 @@ jobs:
             echo "没有生成 summary.md，可能脚本提前异常退出" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: 提交变更（仅当域名有变化）
+      - name: 提交变更（域名或心跳有变化时）
         if: always()
         run: |
-          if git diff --quiet -- zy/wpgz.json; then
-            echo "域名无变化，跳过提交"
+          if git diff --quiet -- zy/wpgz.json zy/heartbeat.txt; then
+            echo "域名与心跳均无变化，跳过提交"
             exit 0
           fi
           git config user.name  "domain-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add zy/wpgz.json
+          git add zy/wpgz.json zy/heartbeat.txt
           git commit -m "auto: refresh guazi/jinpai domains"
           for i in 1 2 3; do
             if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push; then
