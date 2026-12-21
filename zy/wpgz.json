@@ -12,9 +12,9 @@
       "filterable": 1,
       "ext": {
         "site": [
-          "https://gzapi.tt9butrf.com",
           "https://gzapi.45366fut.com",
           "https://gzapi.unggfd5u.com",
+          "https://gzapi.tt9butrf.com",
           "https://gzapi.n55zw7th.com",
           "https://api.w32z7vtd.com",
           "https://apinew.qksov.com",
@@ -40,9 +40,9 @@
           "https://apinew.qwepe.com",
           "https://sdapi.wjwyms.com",
           "https://apinew.uozvr.com",
-          "https://gzapi.tt9butrf.com",
           "https://gzapi.45366fut.com",
-          "https://gzapi.unggfd5u.com"
+          "https://gzapi.unggfd5u.com",
+          "https://gzapi.tt9butrf.com"
         ]
       }
     },
@@ -59,9 +59,9 @@
           "https://apinew.qwepe.com",
           "https://sdapi.wjwyms.com",
           "https://apinew.uozvr.com",
-          "https://gzapi.tt9butrf.com",
           "https://gzapi.45366fut.com",
           "https://gzapi.unggfd5u.com",
+          "https://gzapi.tt9butrf.com",
           "https://gzapi.n55zw7th.com",
           "https://api.w32z7vtd.com",
           "https://apinew.qksov.com"
@@ -78,14 +78,13 @@
       "filterable": 1,
       "ext": {
         "site": [
-          "https://www.sunnafh.com",
-          "https://www.jiabaide.cn",
           "https://m.sunnafh.com",
-          "https://x8kb9k8.com",
-          "https://www.x8kb9k8.com",
           "https://www.jpyy.com",
+          "https://www.sunnafh.com",
           "https://jpyy.com",
           "https://m.x8kb9k8.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
           "https://m.jpyy.com"
         ]
       }
@@ -100,15 +99,14 @@
       "filterable": 1,
       "ext": {
         "site": [
-          "https://m.sunnafh.com",
-          "https://x8kb9k8.com",
-          "https://www.x8kb9k8.com",
-          "https://www.jpyy.com",
+          "https://www.sunnafh.com",
           "https://jpyy.com",
           "https://m.x8kb9k8.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
           "https://m.jpyy.com",
-          "https://www.sunnafh.com",
-          "https://www.jiabaide.cn"
+          "https://m.sunnafh.com",
+          "https://www.jpyy.com"
         ]
       }
     },
@@ -122,15 +120,14 @@
       "filterable": 1,
       "ext": {
         "site": [
-          "https://www.x8kb9k8.com",
-          "https://www.jpyy.com",
-          "https://jpyy.com",
           "https://m.x8kb9k8.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
           "https://m.jpyy.com",
-          "https://www.sunnafh.com",
-          "https://www.jiabaide.cn",
           "https://m.sunnafh.com",
-          "https://x8kb9k8.com"
+          "https://www.jpyy.com",
+          "https://www.sunnafh.com",
+          "https://jpyy.com"
         ]
       }
     }
