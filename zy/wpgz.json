@@ -1,0 +1,149 @@
+{
+  "spider": "./wp_gz_spider.jar;md5;cb2acad7c7875f685bd99fe09841f58c",
+  "wallpaper": "",
+  "sites": [
+    {
+      "key": "guazi1",
+      "name": "瓜子影视①",
+      "type": 3,
+      "api": "csp_Guazi",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://gzapi.n55zw7th.com",
+          "https://gzapi.tt9butrf.com",
+          "https://gzapi.45366fut.com",
+          "https://gzapi.unggfd5u.com",
+          "https://api.w32z7vtd.com",
+          "https://apinew.uozvr.com",
+          "https://sdapi.wjwyms.com",
+          "https://apinew.qwepe.com",
+          "https://apinew.qksov.com"
+        ]
+      }
+    },
+    {
+      "key": "guazi2",
+      "name": "瓜子影视②",
+      "type": 3,
+      "api": "csp_Guazi",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://gzapi.unggfd5u.com",
+          "https://api.w32z7vtd.com",
+          "https://apinew.uozvr.com",
+          "https://sdapi.wjwyms.com",
+          "https://apinew.qwepe.com",
+          "https://apinew.qksov.com",
+          "https://gzapi.n55zw7th.com",
+          "https://gzapi.tt9butrf.com",
+          "https://gzapi.45366fut.com"
+        ]
+      }
+    },
+    {
+      "key": "guazi3",
+      "name": "瓜子影视③",
+      "type": 3,
+      "api": "csp_Guazi",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://sdapi.wjwyms.com",
+          "https://apinew.qwepe.com",
+          "https://apinew.qksov.com",
+          "https://gzapi.n55zw7th.com",
+          "https://gzapi.tt9butrf.com",
+          "https://gzapi.45366fut.com",
+          "https://gzapi.unggfd5u.com",
+          "https://api.w32z7vtd.com",
+          "https://apinew.uozvr.com"
+        ]
+      }
+    },
+    {
+      "key": "jinpai1",
+      "name": "金牌影视①",
+      "type": 3,
+      "api": "csp_JinPai",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://www.jiabaide.cn",
+          "https://www.sunnafh.com",
+          "https://m.sunnafh.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
+          "https://jpyy.com",
+          "https://www.jpyy.com",
+          "https://m.x8kb9k8.com",
+          "https://m.jpyy.com"
+        ]
+      }
+    },
+    {
+      "key": "jinpai2",
+      "name": "金牌影视②",
+      "type": 3,
+      "api": "csp_JinPai",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://m.sunnafh.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
+          "https://jpyy.com",
+          "https://www.jpyy.com",
+          "https://m.x8kb9k8.com",
+          "https://m.jpyy.com",
+          "https://www.jiabaide.cn",
+          "https://www.sunnafh.com"
+        ]
+      }
+    },
+    {
+      "key": "jinpai3",
+      "name": "金牌影视③",
+      "type": 3,
+      "api": "csp_JinPai",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 1,
+      "ext": {
+        "site": [
+          "https://x8kb9k8.com",
+          "https://jpyy.com",
+          "https://www.jpyy.com",
+          "https://m.x8kb9k8.com",
+          "https://m.jpyy.com",
+          "https://www.jiabaide.cn",
+          "https://www.sunnafh.com",
+          "https://m.sunnafh.com",
+          "https://www.x8kb9k8.com"
+        ]
+      }
+    }
+  ],
+  "lives": [],
+  "parses": [],
+  "flags": [
+    "qq",
+    "iqiyi",
+    "youku",
+    "mgtv",
+    "bilibili",
+    "wasu",
+    "xigua"
+  ]
+}
