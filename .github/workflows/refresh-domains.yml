@@ -6,6 +6,7 @@ name: refresh-domains
 on:
   schedule:
     - cron: "30 22 * * *"      # UTC 22:30 = 北京时间 06:30
+    - cron: "30 10 * * *"      # UTC 10:30 = 北京时间 18:30（第二班，防被跳过）
   workflow_dispatch:            # 支持手动点按钮跑
   push:
     paths:
