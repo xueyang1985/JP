@@ -1,6 +1,6 @@
-# 瓜子 / 金牌 域名自动维护（GitHub Actions）
+# 干饭 / 金牌 域名自动维护（GitHub Actions）
 # 放在仓库的 .github/workflows/refresh-domains.yml
-# 前置：脚本在 scripts/auto_domains.py，配置在 zy/wpgz.json（按你的实际路径改）
+# 前置：脚本在 scripts/auto_domains.py，配置在 zy/wpgz.json
 name: refresh-domains
 
 on:
@@ -53,7 +53,7 @@ jobs:
             echo "没有生成 summary.md，可能脚本提前异常退出" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: 提交变更（域名或心跳有变化时）
+      - name: 提交变更（域名 / md5 / 心跳有变化时）
         if: always()
         run: |
           mkdir -p /tmp/keep
@@ -73,7 +73,7 @@ jobs:
               echo "内容与远端一致，无需提交"
               exit 0
             fi
-            git commit -q -m "auto: refresh guazi/jinpai domains"
+            git commit -q -m "auto: refresh ganfan/jinpai domains"
             if git push origin "HEAD:${GITHUB_REF_NAME}"; then
               echo "推送成功（第 $i 轮）"
               exit 0
@@ -87,5 +87,5 @@ jobs:
       - name: 结果判定
         if: steps.probe.outcome == 'failure'
         run: |
-          echo "::error::有站点全部探活失败，见上方汇总。通常是域名全换，或协议升级需要重出 jar。"
+          echo "::error::有站点全部探活失败，见上方汇总。干饭不通先看 cos 下发地址；金牌不通通常是域名全换，或协议升级需要重出 jar。"
           exit 1
