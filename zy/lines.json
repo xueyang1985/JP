@@ -2,19 +2,23 @@
   "urls": [
     {
       "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/JP/main/zy/wpgz.json",
-      "name": "瓜子+金牌 A（gh-proxy.com）"
+      "name": "干饭+金牌+32站 A（gh-proxy.com）"
     },
     {
       "url": "https://ghproxy.net/https://raw.githubusercontent.com/xueyang1985/JP/main/zy/wpgz.json",
-      "name": "瓜子+金牌 B（ghproxy.net）"
+      "name": "干饭+金牌+32站 B（ghproxy.net）"
     },
     {
       "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xueyang1985/JP/main/zy/wpgz.json",
-      "name": "瓜子+金牌 C（gh-proxy.org）"
+      "name": "干饭+金牌+32站 C（gh-proxy.org）"
     },
     {
       "url": "https://raw.githubusercontent.com/xueyang1985/JP/main/zy/wpgz.json",
-      "name": "瓜子+金牌 D（GitHub 直连）"
+      "name": "干饭+金牌+32站 D（GitHub 直连）"
+    },
+    {
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xueyang1985/JP/main/zy/gf.json",
+      "name": "兜底：只加载干饭（壳不认站点级 jar 时用）"
     }
   ]
 }
