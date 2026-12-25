@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-瓜子 / 金牌 域名自动探活 + 自动改写 wpgz.json
+干饭 / 金牌 域名自动探活 + 自动改写 wpgz.json
 =================================================
 用法（在放 wpgz.json 的目录里执行）：
 
@@ -10,11 +10,14 @@
     python auto_domains.py --json tv.json # 指定要改的 json
 
 流程：
- 1. 从几个还在维护的社区多仓接口里抓 csp_Guazi / csp_JinPai 的 ext 域名；
+ 1. 从几个还在维护的社区多仓接口里抓 csp_JinPai 的 ext 域名；
  2. 补上 www./m./api./vip. 主机名变体；
- 3. 逐个探活（金牌用真实签名接口探，瓜子用框架特征探），记录响应耗时；
- 4. 按耗时排序，改写成 3 条线路（每条顺序错开），备份原文件后覆盖；
- 5. 打印报告。两个站任一探活为 0 时退出码 1（方便监控报警）。
+ 3. 逐个探活（金牌用真实签名接口探），记录响应耗时；
+ 4. 按耗时排序，把 3 条金牌线路改写成顺序错开的域名池，备份原文件后覆盖；
+ 5. 干饭的域名由上游 cos 下发（ext.site 那个 txt），这里只探活并在心跳里记录当前域名，
+    不写死进 json —— 客户端每次启动都会自己读一遍，比写死更能扛换域名；
+ 6. 顺手按本地 jar 文件重算 md5，避免「换了 jar 忘改 md5」导致壳拒绝加载；
+ 7. 打印报告。任一站点全部探不到时退出码 1（方便监控报警）。
 
 只依赖标准库，Windows / Linux / 群晖 / 云主机都能跑。
 """
@@ -36,7 +39,7 @@ UA_PC = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
          "(KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
 UA_OK = "okhttp/3.12.0"
 
-# 社区多仓：域名都是从这些地方的 ext 里流出来的，多写几个更保险
+# 社区多仓：金牌域名都是从这些地方的 ext 里流出来的，多写几个更保险
 SOURCES = [
     "https://gh-proxy.com/https://raw.githubusercontent.com/qist/tvbox/master/jsm.json",
     "https://jijietvbox.lol/jieTVbox/jieluntan.json",
@@ -48,18 +51,18 @@ SOURCES = [
 ]
 
 # 已确认可用的兜底域名（探活失败时保留，免得一次网络抖动把线路清空）
+# 2026-12-26 实测：jiabaide 系（m./www./裸域）API 全部不通，已从池子里剔除
 SEED = {
-    "guazi": [
-        "https://sdapi.wjwyms.com", "https://apinew.uozvr.com", "https://api.w32z7vtd.com",
-        "https://apinew.qksov.com", "https://apinew.qwepe.com", "https://gzapi.45366fut.com",
-        "https://gzapi.n55zw7th.com", "https://gzapi.tt9butrf.com", "https://gzapi.unggfd5u.com",
-    ],
     "jinpai": [
         "https://www.sunnafh.com", "https://www.x8kb9k8.com", "https://www.jpyy.com",
-        "https://m.sunnafh.com", "https://m.x8kb9k8.com", "https://m.jpyy.com",
-        "https://x8kb9k8.com", "https://jpyy.com",
+        "https://x8kb9k8.com", "https://m.sunnafh.com", "https://jpyy.com",
+        "https://m.x8kb9k8.com", "https://m.jpyy.com",
     ],
 }
+
+# 干饭：域名由上游 cos 下发，ext.site 指向这个 txt
+GF_SITE = "https://xpgandroid03-1372779881.cos.ap-beijing.myqcloud.com/app_xpg_android.txt"
+GF_FALLBACK_DOMAIN = "http://122.228.193.199:30399"
 
 JP_KEY = "cb808529bae6b6be45ecfab29a4889bc"
 JP_DEVICE = "63ffad23-a598-4f96-85d7-7bf5f3e4a0a2"
@@ -78,8 +81,9 @@ def fetch(url, timeout=20):
 
 
 def harvest():
-    """从社区多仓里挖 csp_Guazi / csp_JinPai 的 ext 域名。"""
-    found = {"guazi": set(), "jinpai": set()}
+    """从社区多仓里挖 csp_JinPai 的 ext 域名。"""
+    found = set()
+    alias = ("csp_JinPai", "csp_Jpys", "金牌")
     for u in SOURCES:
         try:
             text = fetch(u)
@@ -87,17 +91,15 @@ def harvest():
             print("  [源失败] %s (%s)" % (u, type(e).__name__))
             continue
         hits = 0
-        alias = {"guazi": ("csp_Guazi", "csp_Gz360", "瓜子"), "jinpai": ("csp_JinPai", "csp_Jpys", "金牌")}
-        for kind in alias:
-            for api in alias[kind]:
-                for m in re.finditer(re.escape(api), text):
-                    seg = text[m.start():m.start() + 700]
-                    for h in HOST_RE.findall(seg):
-                        h = h.rstrip("/")
-                        if "github" in h or "raw." in h:
-                            continue
-                        found[kind].add(h)
-                        hits += 1
+        for api in alias:
+            for m in re.finditer(re.escape(api), text):
+                seg = text[m.start():m.start() + 700]
+                for h in HOST_RE.findall(seg):
+                    h = h.rstrip("/")
+                    if "github" in h or "raw." in h:
+                        continue
+                    found.add(h)
+                    hits += 1
         print("  [源OK] %s 命中 %d" % (u, hits))
     return found
 
@@ -117,20 +119,6 @@ def variants(domains):
         for p in VARIANT_PREFIX:
             out.add("%s://%s%s" % (parts.scheme, p, core))
     return sorted(out)
-
-
-def probe_guazi(base, timeout=8):
-    """瓜子：同款后端根路径会返回 {"code":-1,"message":"不存在的路由",...}。"""
-    t0 = time.time()
-    try:
-        req = urllib.request.Request(base + "/", headers={"User-Agent": UA_OK, "lang": "zh_cn"})
-        body = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:400].decode("utf-8", "ignore")
-    except Exception:
-        return None
-    cost = time.time() - t0
-    if "不存在的路由" in body or ('"code"' in body and '"message"' in body):
-        return cost
-    return None
 
 
 def jp_sign(qs):
@@ -163,6 +151,37 @@ def probe_jinpai(base, timeout=10):
     return None
 
 
+def ganfan_domain(timeout=12):
+    """读上游 cos 下发的当前域名，失败则回退到上次实测可用的地址。"""
+    try:
+        cfg = json.loads(fetch(GF_SITE, timeout))
+        dom = (cfg.get("domain") or "").strip().rstrip("/")
+        if dom and cfg.get("enabled", True):
+            return dom, "cos下发"
+    except Exception as e:
+        print("  [干饭] cos 下发读取失败 (%s)" % type(e).__name__)
+    return GF_FALLBACK_DOMAIN, "本地兜底"
+
+
+def probe_ganfan(timeout=10):
+    """干饭：探「域名下发 + 后端根路径」。根路径返回 code=200 才算活。"""
+    dom, src = ganfan_domain(timeout)
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(dom + "/", headers={"User-Agent": UA_OK})
+        body = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:400].decode("utf-8", "ignore")
+        data = json.loads(body)
+    except Exception:
+        print("  [干饭] 后端不通：%s (%s)" % (dom, src))
+        return None
+    cost = time.time() - t0
+    if data.get("code") == 200:
+        print("  [干饭] %s 在线 %.2fs（%s）" % (dom, cost, src))
+        return (cost, dom)
+    print("  [干饭] 后端返回异常 code=%s" % data.get("code"))
+    return None
+
+
 def alive(list_, fn, label, retries=1):
     results = {}
     pending = list(list_)
@@ -190,39 +209,126 @@ def alive(list_, fn, label, retries=1):
 
 
 def rotate(lst, off):
+    if not lst:
+        return lst
+    off %= len(lst)
     return lst[off:] + lst[:off]
 
 
-def rewrite(path, guazi, jinpai, dry=False):
+LOCAL_JAR_RE = re.compile(r'^\./([A-Za-z0-9_.-]+\.jar)')
+LOCAL_MD5 = {}          # 本次运行用到的本地 jar md5 表，供心跳/汇总显示
+
+
+def sync_jar_md5(conf, json_dir, changed):
+    """按本地 jar 文件重算 md5，避免换 jar 后 json 里的校验值还是旧的。
+
+    配置里现在有 5 个自托管 jar（spider-guard / spider-gx / gf_spider /
+    spider-pandaq / wp_gz_spider），一律按 "json 同目录下的同名文件" 覆盖校验值。
+    缺文件时只告警、不改动，防止把能用的配置写坏。
+    """
+    LOCAL_MD5.clear()
+    missing = set()
+
+    def md5_of(name):
+        if name in LOCAL_MD5:
+            return LOCAL_MD5[name]
+        p = os.path.join(json_dir, name)
+        if not os.path.isfile(p):
+            missing.add(name)
+            return None
+        LOCAL_MD5[name] = hashlib.md5(open(p, "rb").read()).hexdigest()
+        return LOCAL_MD5[name]
+
+    def fix(value):
+        m = LOCAL_JAR_RE.match(value or "")
+        if not m:
+            return value
+        name = m.group(1)
+        digest = md5_of(name)
+        if not digest:
+            return value
+        want = "./%s;md5;%s" % (name, digest)
+        if value != want:
+            changed.append(("md5", value, want))
+        return want
+
+    conf["spider"] = fix(conf.get("spider", ""))
+    for site in conf.get("sites", []):
+        if site.get("jar"):
+            site["jar"] = fix(site["jar"])
+    if missing:
+        print("  [警告] 以下 jar 在 %s 里找不到，对应站点会加载失败：%s"
+              % (json_dir, ", ".join(sorted(missing))))
+    if LOCAL_MD5:
+        print("  jar 校验：" + "，".join("%s=%s…" % (k, v[:8]) for k, v in sorted(LOCAL_MD5.items())))
+    return conf
+
+
+def rewrite(path, jinpai, dry=False):
     with open(path, encoding="utf-8") as f:
         conf = json.load(f)
     changed = []
-    g_cycles = [rotate(guazi, 0), rotate(guazi, min(3, len(guazi) - 1)), rotate(guazi, min(6, len(guazi) - 1))]
-    j_cycles = [rotate(jinpai, 0), rotate(jinpai, min(2, len(jinpai) - 1)), rotate(jinpai, min(4, len(jinpai) - 1))]
-    gi = ji = 0
+    j_cycles = [rotate(jinpai, 0), rotate(jinpai, 2), rotate(jinpai, 4)]
+    ji = 0
     for site in conf.get("sites", []):
-        api = site.get("api", "")
-        if api == "csp_Guazi":
-            new = g_cycles[gi % 3]
-            gi += 1
-        elif api == "csp_JinPai":
-            new = j_cycles[ji % 3]
-            ji += 1
-        else:
+        if site.get("api") != "csp_JinPai":
             continue
+        new = j_cycles[ji % 3]
+        ji += 1
         old = (site.get("ext") or {}).get("site") or []
         if old != new:
             changed.append((site.get("key"), len(old), len(new)))
             site["ext"] = {"site": new}
+    conf = sync_jar_md5(conf, os.path.dirname(os.path.abspath(path)) or ".", changed)
     if dry:
-        print("  [dry-run] 将更新 %d 条线路" % len(changed))
+        print("  [dry-run] 将更新 %d 处" % len(changed))
         return conf, changed
     bak = path + ".bak"
     shutil.copyfile(path, bak)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(conf, f, ensure_ascii=False, indent=2)
-    print("  已备份 %s，已写入 %s（%d 条线路更新）" % (bak, path, len(changed)))
+    print("  已备份 %s，已写入 %s（%d 处更新）" % (bak, path, len(changed)))
     return conf, changed
+
+
+def http_alive(url, timeout=8):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA_PC})
+        urllib.request.urlopen(req, timeout=timeout, context=CTX).read(256)
+        return True
+    except Exception:
+        return False
+
+
+def probe_ext_sites(conf, timeout=8):
+    """巡检「域名写在 ext 里」的站点（木偶/泡沫/流映/盘搜），只报告不改写。
+
+    这些站的域名不是统一 API 能探的，脚本不做自动删除——真死了会在汇总里标出来，
+    由人工决定是换域名还是删站点。
+    """
+    rows = []
+    targets = []
+    for site in conf.get("sites", []):
+        api = site.get("api") or ""
+        if api in ("csp_JinPai", "csp_AppDrama2"):
+            continue          # 这两个上面已单独探过，不重复巡
+        ext = site.get("ext") or {}
+        urls = []
+        if isinstance(ext, dict) and isinstance(ext.get("site"), list):
+            urls = ext["site"]
+        elif isinstance(ext, dict) and isinstance(ext.get("site"), str) and ext["site"].startswith("http"):
+            urls = [ext["site"]]
+        elif api.startswith("http"):
+            urls = [re.split(r'\|', api)[0]]
+        if urls:
+            targets.append((site.get("name") or site.get("key"), urls))
+    if not targets:
+        return rows
+    for name, urls in targets:
+        hits = [u for u in urls if http_alive(u, timeout)]
+        rows.append((name, len(hits), len(urls), hits[0] if hits else ""))
+        print("  [巡检] %-14s %d/%d 在线 %s" % (name, len(hits), len(urls), hits[0] if hits else "（全不通）"))
+    return rows
 
 
 def now_cst():
@@ -231,47 +337,54 @@ def now_cst():
     return time.strftime("%Y-%m-%d %H:%M:%S", t)
 
 
-def write_summary(path, g_real, j_real, g_used, j_used, changed):
-    ok = bool(g_real) and bool(j_real)
-    lines = ["## 瓜子 / 金牌 域名探活汇总", ""]
+def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None):
+    ok = bool(gf_ok) and bool(j_real)
+    lines = ["## 干饭 / 金牌 域名探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
     lines.append("")
-    lines.append("| 站点 | 实测在线 | 首选域名 |")
+    lines.append("| 站点 | 实测在线 | 首选 / 当前域名 |")
     lines.append("| --- | --- | --- |")
-    lines.append("| 瓜子 | %d | %s |" % (len(g_real), g_real[0] if g_real else "-"))
+    lines.append("| 干饭（默认） | %s | %s |" % ("1" if gf_ok else "0", gf_dom or "-"))
     lines.append("| 金牌 | %d | %s |" % (len(j_real), j_real[0] if j_real else "-"))
     lines.append("")
     lines.append("状态：%s" % ("✅ 正常" if ok else "❌ 有站点全部探活失败，需要人工确认域名或协议"))
-    if not g_real:
+    if not gf_ok:
         lines.append("")
-        lines.append("> 瓜子 0 个在线域名，本次已回退到内置种子域名写入（防止线路被清空），需人工排查。")
+        lines.append("> 干饭不通：先看 cos 下发地址是否还能取到，再看后端是否换了协议（换协议要重出 gf_spider.jar）。")
     if not j_real:
         lines.append("")
         lines.append("> 金牌 0 个在线域名，本次已回退到内置种子域名写入（防止线路被清空），需人工排查。")
     if changed:
         lines.append("")
-        lines.append("本次更新线路：%s" % "、".join("%s(%d→%d)" % c for c in changed))
-    if g_used:
-        lines.append("")
-        lines.append("瓜子写入域名：" + " ".join("`%s`" % d.replace("https://", "") for d in g_used))
+        lines.append("本次更新：%s" % "、".join(
+            ("md5 %s→%s" % (c[1], c[2])) if c[0] == "md5" else ("%s(%d→%d)" % c) for c in changed))
     if j_used:
         lines.append("")
         lines.append("金牌写入域名：" + " ".join("`%s`" % d.replace("https://", "") for d in j_used))
+    if ext_rows:
+        lines.append("")
+        lines.append("### 其他站点域名巡检（只报告，不自动删）")
+        lines.append("")
+        lines.append("| 站点 | 在线域名 | 首个可用 |")
+        lines.append("| --- | --- | --- |")
+        for name, hit, total, first in ext_rows:
+            lines.append("| %s | %d/%d | %s |" % (name, hit, total, first or "全不通，建议手删"))
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("  汇总已写入 %s" % path)
 
 
-def write_heartbeat(path, g_real, j_real, g_used, j_used):
+def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
-    ok = bool(g_real) and bool(j_real)
+    ok = bool(gf_ok) and bool(j_real)
     lines = [
-        "# 自动探活心跳（GitHub Actions 每天北京时间 06:30 更新）",
+        "# 自动探活心跳（GitHub Actions 每天北京时间 06:30 / 18:30 更新）",
         "last_run: %s (Asia/Shanghai)" % now_cst(),
-        "guazi_alive: %d" % len(g_real),
+        "ganfan_domain: %s" % (gf_dom or "-"),
+        "ganfan_alive: %d" % (1 if gf_ok else 0),
         "jinpai_alive: %d" % len(j_real),
-        "guazi_first: %s" % (g_used[0] if g_used else "-"),
         "jinpai_first: %s" % (j_used[0] if j_used else "-"),
+        "other_sites_dead: %s" % (", ".join(n for n, h, t, f in (ext_rows or []) if h == 0) or "无"),
         "status: %s" % ("OK" if ok else "FAILED（有站点全部探不到，已回退种子域名，请看 Actions 汇总）"),
         "",
     ]
@@ -293,37 +406,36 @@ def main():
     ap.add_argument("--heartbeat", default="", help="心跳文件路径：每次运行都写入时间和在线数，防止仓库 60 天无活动被停用定时任务")
     args = ap.parse_args()
 
-    print("① 抓取社区多仓里的域名 ...")
+    print("① 抓取社区多仓里的金牌域名 ...")
     found = harvest()
 
     print("② 合并已知域名 + 主机名变体 ...")
-    g_cand = variants(set(SEED["guazi"]) | found["guazi"])
-    j_cand = variants(set(SEED["jinpai"]) | found["jinpai"])
-    print("  瓜子候选 %d 个，金牌候选 %d 个" % (len(g_cand), len(j_cand)))
+    j_cand = variants(set(SEED["jinpai"]) | found)
+    print("  金牌候选 %d 个" % len(j_cand))
 
     print("③ 探活 ...")
-    g_alive = alive(g_cand, lambda d: probe_guazi(d, args.timeout), "瓜子", args.retries)
+    gf = probe_ganfan(args.timeout)
+    gf_ok, gf_dom = bool(gf), (gf[1] if gf else None)
     j_alive = alive(j_cand, lambda d: probe_jinpai(d, args.timeout), "金牌", args.retries)
 
-    g_real, j_real = list(g_alive), list(j_alive)          # 实测结果（不含回退），用于判定和告警
-    if not g_real:
-        print("!! 瓜子全部探活失败：要么域名全换，要么协议变了（需要重出 jar）")
+    j_real = list(j_alive)          # 实测结果（不含回退），用于判定和告警
     if not j_real:
-        print("!! 金牌全部探活失败：同上")
-    if not g_alive:
-        g_alive = SEED["guazi"][:]
+        print("!! 金牌全部探活失败：要么域名全换，要么协议变了（需要重出 wp_gz_spider.jar）")
     if not j_alive:
         j_alive = SEED["jinpai"][:]
 
     print("④ 改写配置 ...")
-    _, conf_changed = rewrite(args.json, g_alive, j_alive, args.dry_run)
+    conf, conf_changed = rewrite(args.json, j_alive, args.dry_run)
 
-    ok = bool(g_real) and bool(j_real)
+    print("⑤ 巡检 ext 里写死域名的站点 ...")
+    ext_rows = probe_ext_sites(conf, max(5, args.timeout // 2))
+
+    ok = gf_ok and bool(j_real)
     if args.summary:
-        write_summary(args.summary, g_real, j_real, g_alive, j_alive, conf_changed)
+        write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows)
     if args.heartbeat:
-        write_heartbeat(args.heartbeat, g_real, j_real, g_alive, j_alive)
-    print("⑤ 完成。壳子里重新加载一次配置即可生效。")
+        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows)
+    print("⑥ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
 
