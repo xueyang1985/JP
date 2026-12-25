@@ -1,7 +1,7 @@
 # 自动探活心跳（GitHub Actions 每天北京时间 06:30 更新）
-last_run: 2026-12-25 10:42:33 (Asia/Shanghai)
+last_run: 2026-12-26 01:20:00 (Asia/Shanghai)
 guazi_alive: 9
 jinpai_alive: 9
-guazi_first: https://gzapi.n55zw7th.com
-jinpai_first: https://www.jiabaide.cn
+guazi_first: https://gzapi.unggfd5u.com
+jinpai_first: https://www.x8kb9k8.com
 status: OK
