@@ -467,15 +467,17 @@ def load_state(path):
         st = {}
     st.setdefault("home", [])
     st.setdefault("fails", {})
+    st.setdefault("seen_alive", [])
     return st
 
 
-def save_state(path, home, fails, demoted):
+def save_state(path, home, fails, demoted, seen_alive):
     data = {
-        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，勿手改",
+        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，勿手改",
         "updated": now_cst(),
         "home": home,
         "fails": fails,
+        "seen_alive": sorted(seen_alive),
         "demoted": demoted,
     }
     d = os.path.dirname(os.path.abspath(path))
@@ -501,10 +503,12 @@ def merge_home(home, cur):
     return new_home
 
 
-def apply_order(conf, home, fails, alive_map):
+def apply_order(conf, home, fails, alive_map, seen_alive):
     """连续失败 DEMOTE_AFTER 次的采集站挪到末尾，恢复后按 home 位次回到原位。
 
     前 FIXED_HEAD 位（干饭/行动/金牌/花生/比特）永不后置；非采集站（蜘蛛类）不参与判定。
+    只有「曾经在同一个探测出口探活成功过」的站才会被判后置 —— 探测机整段访问不了
+    （比如 GitHub Actions 机房 IP 被站点拦掉）的站只记失败次数，永不后置，避免误伤。
     """
     sites = conf.get("sites", [])
     keys = [(s.get("key") or s.get("name")) for s in sites]
@@ -514,6 +518,7 @@ def apply_order(conf, home, fails, alive_map):
     for k in list(fails):
         if k not in keys:
             fails.pop(k)                 # 站点已删除，清掉历史计数
+    seen_alive = set(seen_alive or ())
     for k, ok in alive_map.items():
         if k not in keys:
             continue
@@ -521,10 +526,14 @@ def apply_order(conf, home, fails, alive_map):
             if int(fails.get(k, 0)):
                 print("  [恢复] %s 已回到原位" % k)
             fails[k] = 0
+            seen_alive.add(k)
         else:
             fails[k] = int(fails.get(k, 0)) + 1
+            if int(fails[k]) >= DEMOTE_AFTER and k not in seen_alive:
+                print("  [忽略] %s 连续失败但从未探活成功过，判定为探测机不可达，不后置" % k)
 
-    demoted = [k for k in home if k not in fixed and int(fails.get(k, 0)) >= DEMOTE_AFTER]
+    demoted = [k for k in home
+               if k not in fixed and k in seen_alive and int(fails.get(k, 0)) >= DEMOTE_AFTER]
     dem = set(demoted)
     order = [k for k in home if k not in dem] + [k for k in home if k in dem]
 
@@ -542,7 +551,7 @@ def apply_order(conf, home, fails, alive_map):
     else:
         print("  排位无需调整")
     conf["sites"] = new_sites
-    return conf, home, demoted, moved
+    return conf, home, demoted, moved, seen_alive
 
 
 def now_cst():
@@ -687,9 +696,10 @@ def main():
     print("⑦ 按实测结果排位（连续 %d 次失败后置，恢复自动回位）..." % DEMOTE_AFTER)
     st_path = state_path_for(args.json, args.state)
     state = load_state(st_path)
-    conf_cur, home, demoted, moved = apply_order(conf_cur, state["home"], state["fails"], col_alive)
+    conf_cur, home, demoted, moved, seen_alive = apply_order(
+        conf_cur, state["home"], state["fails"], col_alive, state["seen_alive"])
     if not args.dry_run:
-        save_state(st_path, home, state["fails"], demoted)
+        save_state(st_path, home, state["fails"], demoted, seen_alive)
         print("  排位状态已写入 %s" % st_path)
 
     print("⑧ 改写配置 ...")
