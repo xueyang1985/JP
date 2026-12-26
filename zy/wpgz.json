@@ -89,20 +89,46 @@
       "changeable": 1
     },
     {
-      "key": "shucai",
-      "name": "🫛蔬菜┃APP",
-      "type": 3,
-      "api": "csp_AppGet",
-      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": "https://allinadmin.oss-cn-hangzhou.aliyuncs.com/bk/9.txt|88689667dce61725"
-    },
-    {
       "key": "hongniu",
       "name": "🌼红牛┃资源",
       "type": 1,
       "api": "https://www.hongniuzy2.com/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "jzc",
+      "name": "⚡JZC┃秒播",
+      "type": 1,
+      "api": "https://dd.jzcbed.xyz/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "ffzy",
+      "name": "🎞非凡┃资源",
+      "type": 1,
+      "api": "http://ffzy.tv/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "wsy",
+      "name": "🌊无忧┃资源",
+      "type": 1,
+      "api": "https://api.wsyzy.net/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "vidz",
+      "name": "🎬VIDZ┃资源",
+      "type": 1,
+      "api": "https://ys.vidz.asia/api.php/provide/vod",
       "searchable": 1,
       "quickSearch": 0,
       "filterable": 0
@@ -115,6 +141,70 @@
       "searchable": 1,
       "quickSearch": 0,
       "filterable": 0
+    },
+    {
+      "key": "iqiyi",
+      "name": "🥝爱奇艺┃资源",
+      "type": 1,
+      "api": "https://iqiyizyapi.com/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "jjzy",
+      "name": "9️⃣久久┃资源",
+      "type": 1,
+      "api": "https://caiji.jjzyapi.com/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "quark",
+      "name": "📦夸克TV┃资源",
+      "type": 1,
+      "api": "https://www.quarktv.cc/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "suoni",
+      "name": "🎵索尼┃资源",
+      "type": 1,
+      "api": "https://suonizy.cc/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "hgyx",
+      "name": "🍎红果┃资源",
+      "type": 1,
+      "api": "https://hong.hgyx.vip/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "aidan",
+      "name": "💞爱丹┃资源",
+      "type": 1,
+      "api": "https://lovedan.net/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "shucai",
+      "name": "🫛蔬菜┃APP",
+      "type": 3,
+      "api": "csp_AppGet",
+      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
+      "searchable": 1,
+      "quickSearch": 1,
+      "ext": "https://allinadmin.oss-cn-hangzhou.aliyuncs.com/bk/9.txt|88689667dce61725"
     },
     {
       "key": "KanJu",
