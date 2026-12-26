@@ -52,12 +52,12 @@
       "quickSearch": 1,
       "ext": {
         "site": [
-          "https://www.sunnafh.com",
           "https://x8kb9k8.com",
           "https://m.sunnafh.com",
           "https://jpyy.com",
-          "https://www.jpyy.com",
+          "https://www.sunnafh.com",
           "https://www.x8kb9k8.com",
+          "https://www.jpyy.com",
           "https://m.x8kb9k8.com",
           "https://m.jpyy.com"
         ]
@@ -87,6 +87,77 @@
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
+    },
+    {
+      "key": "aidj",
+      "name": "❤️AI短漫剧┃弹幕",
+      "type": 3,
+      "api": "csp_AiDjGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "ext": {
+        "type": "video",
+        "name": "短剧",
+        "danMu": false
+      },
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155"
+    },
+    {
+      "key": "mj_hongguo",
+      "name": "🍉漫剧┃小红（红果）",
+      "type": 3,
+      "api": "csp_ManJuAiHongGuoGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "jar": "./manju.jar;md5;d9a7b9f8074eb7fac55ac64a5f045227"
+    },
+    {
+      "key": "mj_xifan",
+      "name": "🍉漫剧┃小喜（喜番）",
+      "type": 3,
+      "api": "csp_ManJuAiXiFanGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "jar": "./manju.jar;md5;d9a7b9f8074eb7fac55ac64a5f045227"
+    },
+    {
+      "key": "mj_hema",
+      "name": "🍉漫剧┃小马（河马）",
+      "type": 3,
+      "api": "csp_ManJuAiHeMaGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "jar": "./manju.jar;md5;d9a7b9f8074eb7fac55ac64a5f045227"
+    },
+    {
+      "key": "mj_huolong",
+      "name": "🍉漫剧┃小龙（火龙）",
+      "type": 3,
+      "api": "csp_ManJuAiHuoLongGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "jar": "./manju.jar;md5;d9a7b9f8074eb7fac55ac64a5f045227"
+    },
+    {
+      "key": "mj_qimao",
+      "name": "🍉漫剧┃小猫（奇猫）",
+      "type": 3,
+      "api": "csp_ManJuAiQiMaoGuard",
+      "searchable": 1,
+      "quickSearch": 1,
+      "filterable": 0,
+      "changeable": 0,
+      "jar": "./manju.jar;md5;d9a7b9f8074eb7fac55ac64a5f045227"
     },
     {
       "key": "hongniu",
