@@ -42,7 +42,8 @@ jobs:
             --timeout 18 \
             --retries 3 \
             --summary summary.md \
-            --heartbeat zy/heartbeat.txt
+            --heartbeat zy/heartbeat.txt \
+            --state zy/probe_state.json
 
       - name: 写入运行摘要
         if: always()
@@ -59,6 +60,7 @@ jobs:
           mkdir -p /tmp/keep
           cp -f zy/wpgz.json /tmp/keep/wpgz.json 2>/dev/null || true
           cp -f zy/heartbeat.txt /tmp/keep/heartbeat.txt 2>/dev/null || true
+          cp -f zy/probe_state.json /tmp/keep/probe_state.json 2>/dev/null || true
           git config user.name  "domain-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           # 不用 rebase：并发运行 rebase 同一文件必冲突。
@@ -68,7 +70,8 @@ jobs:
             git reset --hard "origin/${GITHUB_REF_NAME}"
             cp -f /tmp/keep/wpgz.json zy/wpgz.json 2>/dev/null || true
             cp -f /tmp/keep/heartbeat.txt zy/heartbeat.txt 2>/dev/null || true
-            git add zy/wpgz.json zy/heartbeat.txt
+            cp -f /tmp/keep/probe_state.json zy/probe_state.json 2>/dev/null || true
+            git add zy/wpgz.json zy/heartbeat.txt zy/probe_state.json
             if git diff --cached --quiet; then
               echo "内容与远端一致，无需提交"
               exit 0
