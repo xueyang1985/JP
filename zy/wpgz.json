@@ -23,6 +23,26 @@
       "quickSearch": 1
     },
     {
+      "key": "行动",
+      "name": "行动😌华谊（备源）",
+      "type": 3,
+      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
+      "api": "csp_AppDrama2",
+      "ext": {
+        "appName": "华谊",
+        "publicKey": "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCr8SzZhjYy+rsya1K09t8d2K50pWFoBkgUqMpKOiW+3IEVKd4eTdvg9RSOjQ82kypL6R9BnsmrS1V8s4PVDwjQbUtYhTPPC9Hz16qY7rpD6m0d2vr09/UpWQ5uOy9PR0QTrsioveZ+DIe9jc3C+zBCu/kZSY/R8stwJoiitki3gwIDAQAB",
+        "dataKey": "V04XQZNYRWN6T0JODZFIAG5CTZB3PT0=",
+        "dataIv": "OC1A06E197EF10CF3F6058CA7A803B5E",
+        "pkg": "com.lxf.sncgtzxyx",
+        "host": "",
+        "site": "https://1851089669.cdn.123clouddisk.com/1851089669/44107727",
+        "version": "6.0.0.1",
+        "decrypt": "1"
+      },
+      "searchable": 1,
+      "quickSearch": 1
+    },
+    {
       "key": "jinpai1",
       "name": "金牌影视①",
       "type": 3,
@@ -43,6 +63,31 @@
         ]
       },
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
+    },
+    {
+      "key": "花生",
+      "name": "花生🥜不卡",
+      "type": 3,
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "api": "csp_HuashuGuard",
+      "style": {
+        "type": "rect",
+        "ratio": 1.597
+      },
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
+    },
+    {
+      "key": "比特",
+      "name": "比特🍄不卡",
+      "type": 3,
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "api": "csp_BttwooGuard",
+      "timeout": 10,
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 1
     },
     {
       "key": "jinpai2",
@@ -89,77 +134,6 @@
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
     },
     {
-      "key": "玩偶",
-      "name": "玩偶⛅弹幕4K",
-      "type": 3,
-      "api": "csp_WoGGGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "timeout": 30,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "ext": {}
-    },
-    {
-      "key": "csp_FeiMaoUC",
-      "name": "闪电⚡优汐",
-      "type": 3,
-      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c",
-      "api": "csp_Duopan",
-      "filterable": 1,
-      "timeout": 30,
-      "ext": {
-        "site_urls": [
-          "http://sd.sduc.live/",
-          "http://go.sduc.store/"
-        ],
-        "threadinfo": {
-          "chunksize": 512,
-          "threads": 16
-        },
-        "url_key": "FeiMaoUC"
-      }
-    },
-    {
-      "key": "荐片",
-      "name": "荐片🐭P2P",
-      "type": 3,
-      "api": "csp_JPJGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "timeout": 10,
-      "playerType": 2,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0
-    },
-    {
-      "key": "seed",
-      "name": "聚剧剧💡三盘",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_SeedhubGuard",
-      "ext": "5++kwLhNYm9UrO9wh7Dl7eKamTee4s/5",
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "indexs": 0
-    },
-    {
-      "key": "FishMuou",
-      "name": "木偶🪵4K",
-      "type": 3,
-      "jar": "./spider-gx.jar;md5;322eb74e7c0bb9d768e690f13ece6af1",
-      "api": "csp_FishCloud",
-      "searchable": 1,
-      "ext": {
-        "site": [
-          "https://www.muoua.top",
-          "https://333.333291.xyz",
-          "https://666.666291.xyz"
-        ]
-      }
-    },
-    {
       "key": "泡沫",
       "name": "泡沫🫧4K",
       "type": 3,
@@ -191,6 +165,68 @@
         "site": "https://kanju.ai",
         "playname": "ly"
       }
+    },
+    {
+      "key": "FishMuou",
+      "name": "木偶🪵4K",
+      "type": 3,
+      "jar": "./spider-gx.jar;md5;322eb74e7c0bb9d768e690f13ece6af1",
+      "api": "csp_FishCloud",
+      "searchable": 1,
+      "ext": {
+        "site": [
+          "https://www.muoua.top",
+          "https://333.333291.xyz",
+          "https://666.666291.xyz"
+        ]
+      }
+    },
+    {
+      "key": "新6V",
+      "name": "新6V🧲磁力",
+      "type": 3,
+      "api": "csp_SixVGuard",
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0,
+      "ext": "http://www.xb6v.com/"
+    },
+    {
+      "key": "玩偶",
+      "name": "玩偶⛅弹幕4K",
+      "type": 3,
+      "api": "csp_WoGGGuard",
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "timeout": 30,
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0,
+      "ext": {}
+    },
+    {
+      "key": "荐片",
+      "name": "荐片🐭P2P",
+      "type": 3,
+      "api": "csp_JPJGuard",
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "timeout": 10,
+      "playerType": 2,
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0
+    },
+    {
+      "key": "seed",
+      "name": "聚剧剧💡三盘",
+      "type": 3,
+      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "api": "csp_SeedhubGuard",
+      "ext": "5++kwLhNYm9UrO9wh7Dl7eKamTee4s/5",
+      "searchable": 1,
+      "quickSearch": 1,
+      "changeable": 0,
+      "indexs": 0
     },
     {
       "key": "AiDj",
@@ -255,27 +291,6 @@
       "changeable": 1
     },
     {
-      "key": "csp_SP360",
-      "name": "360📺官源",
-      "type": 3,
-      "api": "csp_SP360",
-      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c"
-    },
-    {
-      "key": "MTV1",
-      "name": "️易听音乐🎙带歌词",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_MusicGuard",
-      "style": {
-        "type": "rect",
-        "ratio": 1
-      },
-      "searchable": 1,
-      "quickSearch": 0,
-      "changeable": 0
-    },
-    {
       "key": "厂长",
       "name": "厂长📔不卡",
       "type": 3,
@@ -294,31 +309,6 @@
       "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
       "api": "csp_AppgzGuard",
       "timeout": 15,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
-    },
-    {
-      "key": "比特",
-      "name": "比特🍄不卡",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_BttwooGuard",
-      "timeout": 10,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
-    },
-    {
-      "key": "花生",
-      "name": "花生🥜不卡",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_HuashuGuard",
-      "style": {
-        "type": "rect",
-        "ratio": 1.597
-      },
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
@@ -359,15 +349,38 @@
       "ext": "uqGL1bNENExT7/hGxpSE5qU="
     },
     {
-      "key": "新6V",
-      "name": "新6V🧲磁力",
+      "key": "csp_FeiMaoUC",
+      "name": "闪电⚡优汐",
       "type": 3,
-      "api": "csp_SixVGuard",
+      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c",
+      "api": "csp_Duopan",
+      "filterable": 1,
+      "timeout": 30,
+      "ext": {
+        "site_urls": [
+          "http://sd.sduc.live/",
+          "http://go.sduc.store/"
+        ],
+        "threadinfo": {
+          "chunksize": 512,
+          "threads": 16
+        },
+        "url_key": "FeiMaoUC"
+      }
+    },
+    {
+      "key": "MTV1",
+      "name": "️易听音乐🎙带歌词",
+      "type": 3,
       "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
+      "api": "csp_MusicGuard",
+      "style": {
+        "type": "rect",
+        "ratio": 1
+      },
       "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "ext": "http://www.xb6v.com/"
+      "quickSearch": 0,
+      "changeable": 0
     },
     {
       "key": "看球",
@@ -425,6 +438,13 @@
         "type": "rect",
         "ratio": 3.8
       }
+    },
+    {
+      "key": "csp_SP360",
+      "name": "360📺官源",
+      "type": 3,
+      "api": "csp_SP360",
+      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c"
     },
     {
       "key": "csp_少儿",
