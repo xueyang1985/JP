@@ -1,6 +1,6 @@
 {
   "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，勿手改",
-  "updated": "2026-12-26",
+  "updated": "2026-12-26 13:12:19",
   "home": [
     "干饭",
     "行动",
@@ -34,6 +34,21 @@
     "suoni",
     "aidan"
   ],
-  "fails": {},
+  "fails": {
+    "mj_hn3": 0,
+    "hongniu": 0,
+    "jzc": 0,
+    "ffzy": 0,
+    "wsy": 0,
+    "vidz": 1,
+    "mj_360": 0,
+    "zuidapi": 0,
+    "iqiyi": 0,
+    "mj_wujin": 0,
+    "jjzy": 0,
+    "quark": 0,
+    "suoni": 0,
+    "aidan": 0
+  },
   "demoted": []
 }
