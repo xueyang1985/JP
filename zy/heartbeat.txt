@@ -1,11 +1,12 @@
 # 自动探活心跳（GitHub Actions 每天北京时间 06:30 / 18:30 更新）
-last_run: 2026-12-26 12:02:29 (Asia/Shanghai)
+last_run: 2026-12-26 13:11:04 (Asia/Shanghai)
 ganfan_domain: http://122.228.193.199:30399
 ganfan_alive: 1
 xingdong_domain: http://43.241.18.119:18004
 xingdong_alive: 1
 jinpai_alive: 8
 jinpai_first: https://www.sunnafh.com
-collector_alive: 9/11
+collector_alive: 12/14
 other_sites_dead: 流映🎬4K, 🎞非凡┃资源, 🎬VIDZ┃资源
 status: OK
+demoted: 无
