@@ -559,18 +559,25 @@ def load_state(path):
     st.setdefault("fails", {})
     st.setdefault("seen_alive", [])
     st.setdefault("fp", {})
+    st.setdefault("jars", {})
+    st.setdefault("alert_until", 0)
+    st.setdefault("alert_reason", "")
     return st
 
 
-def save_state(path, home, fails, demoted, seen_alive, fp):
+def save_state(path, state):
     data = {
-        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，fp 是 App 后端结构指纹，勿手改",
+        "note": "自动排位状态：home 原始位次 / fails 连续失败次数 / seen_alive 曾成功过的站 / "
+                "fp 后端结构指纹 / jars 公开jar的md5 / alert_until 站名告警到期时间，勿手改",
         "updated": now_cst(),
-        "home": home,
-        "fails": fails,
-        "seen_alive": sorted(seen_alive),
-        "demoted": demoted,
-        "fp": fp or {},
+        "home": state["home"],
+        "fails": state["fails"],
+        "seen_alive": sorted(state["seen_alive"]),
+        "demoted": state.get("demoted") or [],
+        "fp": state.get("fp") or {},
+        "jars": state.get("jars") or {},
+        "alert_until": state.get("alert_until", 0),
+        "alert_reason": state.get("alert_reason", ""),
     }
     d = os.path.dirname(os.path.abspath(path))
     if d and not os.path.isdir(d):
@@ -646,6 +653,58 @@ def apply_order(conf, home, fails, alive_map, seen_alive):
     return conf, home, demoted, moved, seen_alive
 
 
+GF_SITE_KEY = "干饭"
+GF_NAME_BASE = "干饭🍚小苹果（默认）"
+GF_NAME_ALERT_JAR = "干饭🍚小苹果（⚠️有新jar·看仓库）"
+GF_NAME_ALERT_FP = "干饭🍚小苹果（⚠️后端有变·看仓库）"
+
+
+def update_alert(state, jar_info=None, fp_changes=None, days=7, fp_days=3):
+    """有新 jar 或后端结构变化时，把告警状态记进 state，并用站名提示（不看仓库也能看到）。"""
+    now = time.time()
+    jars = dict(state.get("jars") or {})
+    reasons = []
+    if jar_info:
+        for name, md5, has2, size in jar_info[1]:
+            if not md5 or md5 == "-":
+                continue
+            prev = jars.get(name)
+            if has2 and prev != md5:
+                reasons.append("新jar:%s" % name)
+                state["alert_until"] = now + days * 86400
+            jars[name] = md5
+    if fp_changes:
+        reasons.append("结构变化:%s" % "/".join(fp_changes))
+        state["alert_until"] = max(state.get("alert_until", 0), now + fp_days * 86400)
+    state["jars"] = jars
+    if reasons:
+        state["alert_reason"] = "、".join(reasons)
+    active = now < float(state.get("alert_until", 0) or 0)
+    if active:
+        print("  [告警] 站名已标记：%s（到期前每次都会显示）" % (state.get("alert_reason") or "-"))
+    elif state.get("alert_reason"):
+        print("  告警已过期，站名恢复正常（原原因：%s）" % state["alert_reason"])
+        state["alert_reason"] = ""
+    return active
+
+
+def apply_alert_label(conf, active, reason=""):
+    """把第一条（干饭）的显示名换成带告警的版本，或者换回来。"""
+    for site in conf.get("sites", []):
+        if site.get("key") != GF_SITE_KEY:
+            continue
+        if not active:
+            want = GF_NAME_BASE
+        elif reason.startswith("新jar") or "新jar" in reason:
+            want = GF_NAME_ALERT_JAR
+        else:
+            want = GF_NAME_ALERT_FP
+        if site.get("name") != want:
+            print("  站名：%s → %s" % (site.get("name"), want))
+            site["name"] = want
+    return conf
+
+
 def now_cst():
     """北京时间（UTC+8），不依赖 tzdata，Windows/Linux 通用。"""
     t = time.gmtime(time.time() + 8 * 3600)
@@ -653,7 +712,8 @@ def now_cst():
 
 
 def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None,
-                  col_rows=None, demoted=None, jar_info=None, fp_changes=None):
+                  col_rows=None, demoted=None, jar_info=None, fp_changes=None, alert_on=None,
+                  alert_reason=None):
     ok = bool(gf_ok) and bool(j_real)
     lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
@@ -728,13 +788,22 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
                 name, (md5 or "-")[:8], {True: "✅ 是", False: "否"}.get(has2, "抓取失败"), size / 1024.0))
         lines.append("")
         lines.append("本地 `gf_spider.jar` md5：`%s`" % (local_md5 or "-"))
+    if alert_on is not None:
+        lines.append("")
+        lines.append("### 站名告警")
+        lines.append("")
+        if alert_on:
+            lines.append("第一条已改成 `%s`，原因：%s（到期自动恢复）" % (GF_NAME_ALERT, alert_reason or "-"))
+        else:
+            lines.append("未标记。")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("  汇总已写入 %s" % path)
 
 
 def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None,
-                    col_rows=None, demoted=None, jar_info=None, fp_changes=None, jz_ok=None):
+                    col_rows=None, demoted=None, jar_info=None, fp_changes=None, alert_on=None,
+                    alert_reason=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -768,6 +837,9 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=No
             if hit else "无"))
     if fp_changes is not None:
         lines.append("app_structure_changed: %s" % (", ".join(fp_changes) or "无"))
+    if alert_on is not None:
+        lines.append("alert_label: %s" % (
+            ("已标记（%s）" % (alert_reason or "-")) if alert_on else "无"))
     lines += [
         "",
     ]
@@ -831,9 +903,16 @@ def main():
     print("⑨ 按实测结果排位（连续 %d 次失败后置，恢复自动回位）..." % DEMOTE_AFTER)
     conf_cur, home, demoted, moved, seen_alive = apply_order(
         conf_cur, state["home"], state["fails"], col_alive, state["seen_alive"])
+    state["home"] = home
+    state["seen_alive"] = seen_alive
+    state["demoted"] = demoted
+    state["fp"] = new_fps
+
+    alert_on = update_alert(state, jar_info, fp_changes)
+    conf_cur = apply_alert_label(conf_cur, alert_on, state.get("alert_reason") or "")
     if not args.dry_run:
-        save_state(st_path, home, state["fails"], demoted, seen_alive, new_fps)
-        print("  排位状态已写入 %s" % st_path)
+        save_state(st_path, state)
+        print("  排位/告警状态已写入 %s" % st_path)
 
     print("⑩ 改写配置 ...")
     conf, conf_changed = rewrite(args.json, j_alive, args.dry_run, conf_cur)
@@ -841,10 +920,10 @@ def main():
     ok = gf_ok and bool(j_real)
     if args.summary:
         write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom,
-                      col_rows, demoted, jar_info, fp_changes)
+                      col_rows, demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"))
     if args.heartbeat:
         write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows,
-                        demoted, jar_info, fp_changes)
+                        demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"))
     print("⑪ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
