@@ -52,13 +52,13 @@
       "quickSearch": 1,
       "ext": {
         "site": [
-          "https://x8kb9k8.com",
-          "https://www.x8kb9k8.com",
-          "https://jpyy.com",
           "https://www.sunnafh.com",
+          "https://jpyy.com",
           "https://m.sunnafh.com",
-          "https://www.jpyy.com",
           "https://m.jpyy.com",
+          "https://www.x8kb9k8.com",
+          "https://x8kb9k8.com",
+          "https://www.jpyy.com",
           "https://m.x8kb9k8.com"
         ]
       }
@@ -87,6 +87,26 @@
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
+    },
+    {
+      "key": "橘汁",
+      "name": "橘汁🍊（第三备源）",
+      "type": 3,
+      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
+      "api": "csp_AppDrama2",
+      "ext": {
+        "appName": "橘汁",
+        "publicKey": "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCr8SzZhjYy+rsya1K09t8d2K50pWFoBkgUqMpKOiW+3IEVKd4eTdvg9RSOjQ82kypL6R9BnsmrS1V8s4PVDwjQbUtYhTPPC9Hz16qY7rpD6m0d2vr09/UpWQ5uOy9PR0QTrsioveZ+DIe9jc3C+zBCu/kZSY/R8stwJoiitki3gwIDAQAB",
+        "dataKey": "ZU1DSFFWNENKMDYXVUQRN0ZJDUC4PQ==",
+        "dataIv": "OC1A06E197EF10CF3F6058CA7A803B5E",
+        "pkg": "com.asjdhjhd.mgd.p3",
+        "host": "",
+        "site": "https://1848463092.cdn.123clouddisk.com/1848463092/cct/az.txt",
+        "version": "3.0.7.0",
+        "decrypt": "1"
+      },
+      "searchable": 1,
+      "quickSearch": 1
     },
     {
       "key": "shucai",
