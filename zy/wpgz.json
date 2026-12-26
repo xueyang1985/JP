@@ -243,19 +243,6 @@
       "changeable": 0
     },
     {
-      "key": "看球",
-      "name": "⚽手机看球",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_KanqiuGuard",
-      "timeout": 15,
-      "searchable": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      }
-    },
-    {
       "key": "MTV",
       "name": "🎶明星┃MV",
       "type": 3,
@@ -270,38 +257,6 @@
       "changeable": 0,
       "ext": {
         "json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt"
-      }
-    },
-    {
-      "key": "csp_初中",
-      "name": "📚┃初中┃课堂",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_Bili",
-      "playerType": 2,
-      "ext": {
-        "json": "https://img2.gelonghui.com/library/ba156-73e16cad-8257-4f33-b8c0-e051e72e546dnull",
-        "cookie": ""
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.333
-      }
-    },
-    {
-      "key": "csp_高中",
-      "name": "📚┃高中┃课堂",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_Bili",
-      "playerType": 2,
-      "ext": {
-        "json": "https://img2.gelonghui.com/library/e44b3-4a82ab48-e014-49b2-bb66-ee5207e8f195null",
-        "cookie": ""
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.333
       }
     }
   ],
