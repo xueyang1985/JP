@@ -308,9 +308,10 @@ def sync_jar_md5(conf, json_dir, changed):
     return conf
 
 
-def rewrite(path, jinpai, dry=False):
-    with open(path, encoding="utf-8") as f:
-        conf = json.load(f)
+def rewrite(path, jinpai, dry=False, conf=None):
+    if conf is None:
+        with open(path, encoding="utf-8") as f:
+            conf = json.load(f)
     changed = []
     j_cycles = [rotate(jinpai, 0), rotate(jinpai, 2), rotate(jinpai, 4)]
     ji = 0
@@ -413,13 +414,18 @@ def probe_collect(api, timeout=8):
 
 
 def probe_type1_sites(conf, timeout=8):
-    """实测所有 api 为 http 的采集站，返回 (站名, 在线, 总数, 说明) 列表。"""
+    """实测所有 api 为 http 的采集站。
+
+    返回 (行列表, {站key: 是否在线})；行列表用于汇总/心跳，在线表用于自动排位。
+    """
     rows = []
+    alive_map = {}
     for site in conf.get("sites", []):
         api = site.get("api") or ""
         if not api.startswith("http"):
             continue
         name = site.get("name") or site.get("key")
+        key = site.get("key") or name
         r = None
         for _ in range(2):          # 采集站偶发限流/抖动，失败隔 1 秒再来一次
             r = probe_collect(api, timeout)
@@ -430,11 +436,113 @@ def probe_type1_sites(conf, timeout=8):
             cost, m3, title = r
             detail = "详情 %.1fs / 首字节 %s · %s" % (cost, ("%.1fs" % m3) if m3 >= 0 else "失败", title)
             rows.append((name, 1, 1, detail))
+            alive_map[key] = True
             print("  [采集] %-14s OK  %s" % (name, detail))
         else:
             rows.append((name, 0, 1, "取不到列表（非 JSON/空列表/超时），建议手删或换域名"))
+            alive_map[key] = False
             print("  [采集] %-14s 失败（取不到列表）" % name)
-    return rows
+    return rows, alive_map
+
+
+FIXED_HEAD = 5          # 前 N 位固定不动，永不后置
+DEMOTE_AFTER = 2        # 采集站连续失败达到该次数即后置，恢复后自动回原位
+
+
+def state_path_for(json_path, override=""):
+    if override:
+        return override
+    d = os.path.dirname(os.path.abspath(json_path)) or "."
+    return os.path.join(d, "probe_state.json")
+
+
+def load_state(path):
+    st = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            st = json.load(f)
+        if not isinstance(st, dict):
+            st = {}
+    except Exception:
+        st = {}
+    st.setdefault("home", [])
+    st.setdefault("fails", {})
+    return st
+
+
+def save_state(path, home, fails, demoted):
+    data = {
+        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，勿手改",
+        "updated": now_cst(),
+        "home": home,
+        "fails": fails,
+        "demoted": demoted,
+    }
+    d = os.path.dirname(os.path.abspath(path))
+    if d and not os.path.isdir(d):
+        os.makedirs(d, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def merge_home(home, cur):
+    """把当前配置顺序并进 home：老站保留原有相对位次，新加的站按它现在的位置插入。"""
+    cur_set = set(cur)
+    new_home = [k for k in home if k in cur_set]
+    for i, k in enumerate(cur):
+        if k in new_home:
+            continue
+        pos = len(new_home)
+        for k2 in cur[i + 1:]:
+            if k2 in new_home:
+                pos = new_home.index(k2)
+                break
+        new_home.insert(pos, k)
+    return new_home
+
+
+def apply_order(conf, home, fails, alive_map):
+    """连续失败 DEMOTE_AFTER 次的采集站挪到末尾，恢复后按 home 位次回到原位。
+
+    前 FIXED_HEAD 位（干饭/行动/金牌/花生/比特）永不后置；非采集站（蜘蛛类）不参与判定。
+    """
+    sites = conf.get("sites", [])
+    keys = [(s.get("key") or s.get("name")) for s in sites]
+    home = merge_home(home, keys)
+    fixed = set(home[:FIXED_HEAD])
+
+    for k in list(fails):
+        if k not in keys:
+            fails.pop(k)                 # 站点已删除，清掉历史计数
+    for k, ok in alive_map.items():
+        if k not in keys:
+            continue
+        if ok:
+            if int(fails.get(k, 0)):
+                print("  [恢复] %s 已回到原位" % k)
+            fails[k] = 0
+        else:
+            fails[k] = int(fails.get(k, 0)) + 1
+
+    demoted = [k for k in home if k not in fixed and int(fails.get(k, 0)) >= DEMOTE_AFTER]
+    dem = set(demoted)
+    order = [k for k in home if k not in dem] + [k for k in home if k in dem]
+
+    by_key = {}
+    for s in sites:
+        by_key[s.get("key") or s.get("name")] = s
+    new_sites = [by_key[k] for k in order if k in by_key]
+    for s in sites:                     # 兜底：任何漏掉的站追加在后面，绝不丢站
+        if not any(s is x for x in new_sites):
+            new_sites.append(s)
+
+    moved = [s.get("key") or s.get("name") for s in new_sites] != keys
+    if demoted:
+        print("  [后置] 连续 %d 次失败：%s" % (DEMOTE_AFTER, ", ".join(demoted)))
+    else:
+        print("  排位无需调整")
+    conf["sites"] = new_sites
+    return conf, home, demoted, moved
 
 
 def now_cst():
@@ -444,7 +552,7 @@ def now_cst():
 
 
 def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None,
-                  col_rows=None):
+                  col_rows=None, demoted=None):
     ok = bool(gf_ok) and bool(j_real)
     lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
@@ -482,6 +590,15 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
         lines.append("| --- | --- | --- |")
         for name, hit, total, detail in col_rows:
             lines.append("| %s | %s | %s |" % (name, "✅" if hit else "❌", detail))
+    if demoted is not None:
+        lines.append("")
+        lines.append("### 自动排位（前 5 位固定）")
+        lines.append("")
+        if demoted:
+            lines.append("连续 %d 次取不到列表，已挪到末尾（恢复后自动回原位）：%s"
+                         % (DEMOTE_AFTER, "、".join(demoted)))
+        else:
+            lines.append("本次无站点被后置。")
     if ext_rows:
         lines.append("")
         lines.append("### 其他站点域名巡检（只报告，不自动删）")
@@ -496,7 +613,7 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
 
 
 def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None,
-                    col_rows=None):
+                    col_rows=None, demoted=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -515,6 +632,7 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=No
             [n for n, h, t, f in (ext_rows or []) if h == 0] +
             [n for n, h, t, d in (col_rows or []) if h == 0]) or "无"),
         "status: %s" % ("OK" if ok else "FAILED（有站点全部探不到，已回退种子域名，请看 Actions 汇总）"),
+        "demoted: %s" % (", ".join(demoted or []) or "无"),
         "",
     ]
     d = os.path.dirname(os.path.abspath(path))
@@ -533,6 +651,7 @@ def main():
     ap.add_argument("--retries", type=int, default=2, help="探活失败重试轮数（默认 2）")
     ap.add_argument("--summary", default="", help="把汇总写成 markdown 文件（给 GitHub Actions 用）")
     ap.add_argument("--heartbeat", default="", help="心跳文件路径：每次运行都写入时间和在线数，防止仓库 60 天无活动被停用定时任务")
+    ap.add_argument("--state", default="", help="自动排位状态文件，默认与 json 同目录的 probe_state.json")
     args = ap.parse_args()
 
     print("① 抓取社区多仓里的金牌域名 ...")
@@ -555,22 +674,35 @@ def main():
     if not j_alive:
         j_alive = SEED["jinpai"][:]
 
-    print("④ 改写配置 ...")
-    conf, conf_changed = rewrite(args.json, j_alive, args.dry_run)
+    print("④ 载入配置 ...")
+    with open(args.json, encoding="utf-8") as f:
+        conf_cur = json.load(f)
 
     print("⑤ 巡检 ext 里写死域名的站点 ...")
-    ext_rows = probe_ext_sites(conf, max(5, args.timeout // 2))
+    ext_rows = probe_ext_sites(conf_cur, max(5, args.timeout // 2))
 
     print("⑥ 实测采集站（api 为 http 的那批）...")
-    col_rows = probe_type1_sites(conf, max(5, args.timeout // 2))
+    col_rows, col_alive = probe_type1_sites(conf_cur, max(5, args.timeout // 2))
+
+    print("⑦ 按实测结果排位（连续 %d 次失败后置，恢复自动回位）..." % DEMOTE_AFTER)
+    st_path = state_path_for(args.json, args.state)
+    state = load_state(st_path)
+    conf_cur, home, demoted, moved = apply_order(conf_cur, state["home"], state["fails"], col_alive)
+    if not args.dry_run:
+        save_state(st_path, home, state["fails"], demoted)
+        print("  排位状态已写入 %s" % st_path)
+
+    print("⑧ 改写配置 ...")
+    conf, conf_changed = rewrite(args.json, j_alive, args.dry_run, conf_cur)
 
     ok = gf_ok and bool(j_real)
     if args.summary:
         write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom,
-                      col_rows)
+                      col_rows, demoted)
     if args.heartbeat:
-        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows)
-    print("⑦ 完成。壳子里重新加载一次配置即可生效。")
+        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows,
+                        demoted)
+    print("⑨ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
 
