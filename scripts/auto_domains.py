@@ -17,7 +17,10 @@
  5. 干饭的域名由上游 cos 下发（ext.site 那个 txt），这里只探活并在心跳里记录当前域名，
     不写死进 json —— 客户端每次启动都会自己读一遍，比写死更能扛换域名；
  6. 顺手按本地 jar 文件重算 md5，避免「换了 jar 忘改 md5」导致壳拒绝加载；
- 7. 打印报告。任一站点全部探不到时退出码 1（方便监控报警）。
+ 7. 实测采集站（type:1，api 是 http 地址的那批）：拉一页列表 + 取首个 m3u8 首字节，
+    报告详情/首字节耗时；取不到列表的标「失败」，由人工决定删站还是换域名；
+ 8. 巡检 ext 里写死域名的 App 站（只报告不删）；
+ 9. 打印报告。干饭或金牌全部探不到时退出码 1（方便监控报警）。
 
 只依赖标准库，Windows / Linux / 群晖 / 云主机都能跑。
 """
@@ -353,6 +356,8 @@ def probe_ext_sites(conf, timeout=8):
         api = site.get("api") or ""
         if api in ("csp_JinPai", "csp_AppDrama2"):
             continue          # 这两个上面已单独探过，不重复巡
+        if api.startswith("http"):
+            continue          # 采集站由 probe_type1_sites 实测，这里不重复
         ext = site.get("ext") or {}
         urls = []
         if isinstance(ext, dict) and isinstance(ext.get("site"), list):
@@ -372,13 +377,74 @@ def probe_ext_sites(conf, timeout=8):
     return rows
 
 
+def probe_collect(api, timeout=8):
+    """采集站（type:1，api 直接是 http 地址）：拉一页列表 + 取首个 m3u8 首字节。
+
+    返回 (列表耗时, 首字节耗时, 片名)；首字节取不到时耗时记 -1，但列表能拿到仍算在线。
+    列表都拿不到（DNS 挂、404、非 JSON、空 list）返回 None。
+    """
+    base = (api or "").split("|")[0].strip()
+    if not base.startswith("http"):
+        return None
+    url = base if "?" in base else base + "?ac=videolist&pg=1"
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA_OK})
+        body = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()
+        data = json.loads(body.decode("utf-8", "ignore"))
+    except Exception:
+        return None
+    cost = time.time() - t0
+    lst = data.get("list") or []
+    if not lst:
+        return None
+    play = str(lst[0].get("vod_play_url") or "")
+    seg = play.split("#")[0].split("$")[-1] if play else ""
+    m3 = -1.0
+    if seg.startswith("http"):
+        t1 = time.time()
+        try:
+            req = urllib.request.Request(seg, headers={"User-Agent": UA_OK})
+            urllib.request.urlopen(req, timeout=timeout, context=CTX).read(256)
+            m3 = time.time() - t1
+        except Exception:
+            m3 = -1.0
+    return cost, m3, str(lst[0].get("vod_name") or "")[:16]
+
+
+def probe_type1_sites(conf, timeout=8):
+    """实测所有 api 为 http 的采集站，返回 (站名, 在线, 总数, 说明) 列表。"""
+    rows = []
+    for site in conf.get("sites", []):
+        api = site.get("api") or ""
+        if not api.startswith("http"):
+            continue
+        name = site.get("name") or site.get("key")
+        r = None
+        for _ in range(2):          # 采集站偶发限流/抖动，失败隔 1 秒再来一次
+            r = probe_collect(api, timeout)
+            if r:
+                break
+            time.sleep(1)
+        if r:
+            cost, m3, title = r
+            detail = "详情 %.1fs / 首字节 %s · %s" % (cost, ("%.1fs" % m3) if m3 >= 0 else "失败", title)
+            rows.append((name, 1, 1, detail))
+            print("  [采集] %-14s OK  %s" % (name, detail))
+        else:
+            rows.append((name, 0, 1, "取不到列表（非 JSON/空列表/超时），建议手删或换域名"))
+            print("  [采集] %-14s 失败（取不到列表）" % name)
+    return rows
+
+
 def now_cst():
     """北京时间（UTC+8），不依赖 tzdata，Windows/Linux 通用。"""
     t = time.gmtime(time.time() + 8 * 3600)
     return time.strftime("%Y-%m-%d %H:%M:%S", t)
 
 
-def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None):
+def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None,
+                  col_rows=None):
     ok = bool(gf_ok) and bool(j_real)
     lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
@@ -408,6 +474,14 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
     if j_used:
         lines.append("")
         lines.append("金牌写入域名：" + " ".join("`%s`" % d.replace("https://", "") for d in j_used))
+    if col_rows:
+        lines.append("")
+        lines.append("### 采集站实测（详情接口 + 首个 m3u8）")
+        lines.append("")
+        lines.append("| 站点 | 实测 | 详情 / 首字节 / 片名 |")
+        lines.append("| --- | --- | --- |")
+        for name, hit, total, detail in col_rows:
+            lines.append("| %s | %s | %s |" % (name, "✅" if hit else "❌", detail))
     if ext_rows:
         lines.append("")
         lines.append("### 其他站点域名巡检（只报告，不自动删）")
@@ -421,7 +495,8 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
     print("  汇总已写入 %s" % path)
 
 
-def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None):
+def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None,
+                    col_rows=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -433,7 +508,12 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=No
         "xingdong_alive: %d" % (1 if xd_ok else 0),
         "jinpai_alive: %d" % len(j_real),
         "jinpai_first: %s" % (j_used[0] if j_used else "-"),
-        "other_sites_dead: %s" % (", ".join(n for n, h, t, f in (ext_rows or []) if h == 0) or "无"),
+        "collector_alive: %d/%d" % (
+            sum(1 for r in (col_rows or []) if r[1]),
+            len(col_rows or [])),
+        "other_sites_dead: %s" % (", ".join(
+            [n for n, h, t, f in (ext_rows or []) if h == 0] +
+            [n for n, h, t, d in (col_rows or []) if h == 0]) or "无"),
         "status: %s" % ("OK" if ok else "FAILED（有站点全部探不到，已回退种子域名，请看 Actions 汇总）"),
         "",
     ]
@@ -481,12 +561,16 @@ def main():
     print("⑤ 巡检 ext 里写死域名的站点 ...")
     ext_rows = probe_ext_sites(conf, max(5, args.timeout // 2))
 
+    print("⑥ 实测采集站（api 为 http 的那批）...")
+    col_rows = probe_type1_sites(conf, max(5, args.timeout // 2))
+
     ok = gf_ok and bool(j_real)
     if args.summary:
-        write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom)
+        write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom,
+                      col_rows)
     if args.heartbeat:
-        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom)
-    print("⑥ 完成。壳子里重新加载一次配置即可生效。")
+        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows)
+    print("⑦ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
 
