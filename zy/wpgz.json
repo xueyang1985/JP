@@ -44,12 +44,12 @@
     },
     {
       "key": "jinpai1",
-      "name": "金牌影视①",
+      "name": "金牌影视（多线合一）",
       "type": 3,
       "api": "csp_JinPai",
+      "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d",
       "searchable": 1,
       "quickSearch": 1,
-      "filterable": 1,
       "ext": {
         "site": [
           "https://x8kb9k8.com",
@@ -61,8 +61,7 @@
           "https://m.x8kb9k8.com",
           "https://m.jpyy.com"
         ]
-      },
-      "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
+      }
     },
     {
       "key": "花生",
@@ -90,22 +89,6 @@
       "changeable": 1
     },
     {
-      "key": "lanying",
-      "name": "🦅蓝鹰┃APP",
-      "type": 3,
-      "api": "csp_AppQi",
-      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "site": "https://xinlanyinghb.oss-cn-wuhan-lr.aliyuncs.com/xly.txt",
-        "dataKey": "ca94b06ca359d80e",
-        "dataIv": "ca94b06ca359d80e",
-        "init": "initV120",
-        "ua": "okhttp/3.10.0"
-      }
-    },
-    {
       "key": "shucai",
       "name": "🫛蔬菜┃APP",
       "type": 3,
@@ -114,24 +97,6 @@
       "searchable": 1,
       "quickSearch": 1,
       "ext": "https://allinadmin.oss-cn-hangzhou.aliyuncs.com/bk/9.txt|88689667dce61725"
-    },
-    {
-      "key": "juquan",
-      "name": "⭕剧圈┃APP",
-      "type": 3,
-      "api": "csp_App99",
-      "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "host": "http://124.221.3.182:19987/app/bn",
-        "appkey": "d1f0c269eab74d93821fffc9befdbbba",
-        "versionName": "1.2.0",
-        "name": "剧圈圈",
-        "package": "com.qingtangxiaozhuan.xyz",
-        "buildNumber": "2002",
-        "buildSignature": "054FA8DDA4319C6B6A9B954CA5777541C993F00B1B0BD4394F7EDE48184C4594"
-      }
     },
     {
       "key": "hongniu",
@@ -150,50 +115,6 @@
       "searchable": 1,
       "quickSearch": 0,
       "filterable": 0
-    },
-    {
-      "key": "jinpai2",
-      "name": "金牌影视②",
-      "type": 3,
-      "api": "csp_JinPai",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "site": [
-          "https://jpyy.com",
-          "https://www.sunnafh.com",
-          "https://www.x8kb9k8.com",
-          "https://www.jpyy.com",
-          "https://m.x8kb9k8.com",
-          "https://m.jpyy.com",
-          "https://x8kb9k8.com",
-          "https://m.sunnafh.com"
-        ]
-      },
-      "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
-    },
-    {
-      "key": "jinpai3",
-      "name": "金牌影视③",
-      "type": 3,
-      "api": "csp_JinPai",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "site": [
-          "https://www.x8kb9k8.com",
-          "https://www.jpyy.com",
-          "https://m.x8kb9k8.com",
-          "https://m.jpyy.com",
-          "https://x8kb9k8.com",
-          "https://m.sunnafh.com",
-          "https://jpyy.com",
-          "https://www.sunnafh.com"
-        ]
-      },
-      "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
     },
     {
       "key": "KanJu",
