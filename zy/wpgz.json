@@ -179,15 +179,6 @@
       "filterable": 0
     },
     {
-      "key": "hgyx",
-      "name": "🍎红果┃资源",
-      "type": 1,
-      "api": "https://hong.hgyx.vip/api.php/provide/vod",
-      "searchable": 1,
-      "quickSearch": 0,
-      "filterable": 0
-    },
-    {
       "key": "aidan",
       "name": "💞爱丹┃资源",
       "type": 1,
