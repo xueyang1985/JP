@@ -89,12 +89,6 @@
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
     },
     {
-      "key": "pansou",
-      "api": "http://so.yinpai.xyz/wanpan.php?type=quark|uc|baidu|tianyi|xunlei|123",
-      "name": "盘搜|集合",
-      "type": 4
-    },
-    {
       "key": "玩偶",
       "name": "玩偶⛅弹幕4K",
       "type": 3,
