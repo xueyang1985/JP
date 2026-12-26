@@ -64,6 +64,11 @@ SEED = {
 GF_SITE = "https://xpgandroid03-1372779881.cos.ap-beijing.myqcloud.com/app_xpg_android.txt"
 GF_FALLBACK_DOMAIN = "http://122.228.193.199:30399"
 
+# 行动（华谊）：同一个 gf_spider.jar 的第二个 App，域名由 123clouddisk 直链下发。
+# 注意它和干饭不是同一台机器 —— 这才是真正独立的第二条命；电影天堂（再来）与干饭同机，没有冗余价值。
+XD_SITE = "https://1851089669.cdn.123clouddisk.com/1851089669/44107727"
+XD_FALLBACK_DOMAIN = "http://43.241.18.119:18004"
+
 JP_KEY = "cb808529bae6b6be45ecfab29a4889bc"
 JP_DEVICE = "63ffad23-a598-4f96-85d7-7bf5f3e4a0a2"
 
@@ -180,6 +185,42 @@ def probe_ganfan(timeout=10):
         return (cost, dom)
     print("  [干饭] 后端返回异常 code=%s" % data.get("code"))
     return None
+
+
+def site_domain(site, fallback, label="", timeout=12):
+    """读「App 下发 txt」里的当前域名，失败则回退到上次实测可用的地址。"""
+    try:
+        cfg = json.loads(fetch(site, timeout))
+        dom = (cfg.get("domain") or "").strip().rstrip("/")
+        if dom and cfg.get("enabled", True):
+            return dom, "下发"
+    except Exception as e:
+        print("  [%s] 下发读取失败 (%s)" % (label, type(e).__name__))
+    return fallback, "本地兜底"
+
+
+def probe_app_backend(site, fallback, label, timeout=10):
+    """App 类源：探「域名下发 + 后端根路径」。根路径返回 code=200 才算活。"""
+    dom, src = site_domain(site, fallback, label, timeout)
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(dom + "/", headers={"User-Agent": UA_OK})
+        body = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:400].decode("utf-8", "ignore")
+        data = json.loads(body)
+    except Exception:
+        print("  [%s] 后端不通：%s (%s)" % (label, dom, src))
+        return None
+    cost = time.time() - t0
+    if data.get("code") == 200:
+        print("  [%s] %s 在线 %.2fs（%s）" % (label, dom, cost, src))
+        return (cost, dom)
+    print("  [%s] 后端返回异常 code=%s" % (label, data.get("code")))
+    return None
+
+
+def probe_xingdong(timeout=10):
+    """行动（华谊）：gf_spider.jar 的第二个 App，独立后端，用来兜干饭挂了的情况。"""
+    return probe_app_backend(XD_SITE, XD_FALLBACK_DOMAIN, "行动", timeout)
 
 
 def alive(list_, fn, label, retries=1):
@@ -337,20 +378,26 @@ def now_cst():
     return time.strftime("%Y-%m-%d %H:%M:%S", t)
 
 
-def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None):
+def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None):
     ok = bool(gf_ok) and bool(j_real)
-    lines = ["## 干饭 / 金牌 域名探活汇总", ""]
+    lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
     lines.append("")
     lines.append("| 站点 | 实测在线 | 首选 / 当前域名 |")
     lines.append("| --- | --- | --- |")
     lines.append("| 干饭（默认） | %s | %s |" % ("1" if gf_ok else "0", gf_dom or "-"))
+    lines.append("| 行动（备源） | %s | %s |" % ("1" if xd_ok else "0", xd_dom or "-"))
     lines.append("| 金牌 | %d | %s |" % (len(j_real), j_real[0] if j_real else "-"))
     lines.append("")
     lines.append("状态：%s" % ("✅ 正常" if ok else "❌ 有站点全部探活失败，需要人工确认域名或协议"))
     if not gf_ok:
         lines.append("")
         lines.append("> 干饭不通：先看 cos 下发地址是否还能取到，再看后端是否换了协议（换协议要重出 gf_spider.jar）。")
+    if not xd_ok:
+        lines.append("")
+        lines.append("> 行动不通：**不影响状态判定**（它是备源），但干饭一旦出事就没有第二条命了。"
+                     "先看 123clouddisk 下发链是否还通，再看 `43.241.18.119:18004` 是否换端口；"
+                     "若两个 App 同时挂，通常是上游整套下线，别浪费时间换域名。")
     if not j_real:
         lines.append("")
         lines.append("> 金牌 0 个在线域名，本次已回退到内置种子域名写入（防止线路被清空），需人工排查。")
@@ -374,7 +421,7 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None):
     print("  汇总已写入 %s" % path)
 
 
-def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None):
+def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -382,6 +429,8 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None):
         "last_run: %s (Asia/Shanghai)" % now_cst(),
         "ganfan_domain: %s" % (gf_dom or "-"),
         "ganfan_alive: %d" % (1 if gf_ok else 0),
+        "xingdong_domain: %s" % (xd_dom or "-"),
+        "xingdong_alive: %d" % (1 if xd_ok else 0),
         "jinpai_alive: %d" % len(j_real),
         "jinpai_first: %s" % (j_used[0] if j_used else "-"),
         "other_sites_dead: %s" % (", ".join(n for n, h, t, f in (ext_rows or []) if h == 0) or "无"),
@@ -416,6 +465,8 @@ def main():
     print("③ 探活 ...")
     gf = probe_ganfan(args.timeout)
     gf_ok, gf_dom = bool(gf), (gf[1] if gf else None)
+    xd = probe_xingdong(args.timeout)
+    xd_ok, xd_dom = bool(xd), (xd[1] if xd else None)
     j_alive = alive(j_cand, lambda d: probe_jinpai(d, args.timeout), "金牌", args.retries)
 
     j_real = list(j_alive)          # 实测结果（不含回退），用于判定和告警
@@ -432,9 +483,9 @@ def main():
 
     ok = gf_ok and bool(j_real)
     if args.summary:
-        write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows)
+        write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom)
     if args.heartbeat:
-        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows)
+        write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom)
     print("⑥ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
