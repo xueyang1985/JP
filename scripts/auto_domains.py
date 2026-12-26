@@ -253,11 +253,30 @@ def probe_biz_route(dom, timeout=8):
     return fp, shape
 
 
-def probe_app_fingerprints(state, timeout=8):
-    """三个 App 后端的「结构指纹」：下发域名 + 根路径响应 + /api/1 响应。
+def _json_shape(body):
+    """把 JSON 响应压成「结构骨架」，忽略 _t/total/fromCache 这类每次都变的字段。"""
+    try:
+        obj = json.loads(body.decode("utf-8", "ignore"))
+    except Exception:
+        return "raw:" + hashlib.sha1(body).hexdigest()[:8]
 
-    三者任一变化就说明上游动过东西（换域名 / 换框架 / 改路由），
-    提前给信号，比等播放不了再发现早一轮。
+    def walk(o):
+        if isinstance(o, dict):
+            return "{" + ",".join("%s=%s" % (k, walk(o[k])) for k in sorted(o)) + "}"
+        if isinstance(o, list):
+            return "[" + (walk(o[0]) if o else "") + "]"
+        if o is None:
+            return "null"
+        return type(o).__name__
+
+    return "json:" + hashlib.sha1(walk(obj).encode()).hexdigest()[:8]
+
+
+def probe_app_fingerprints(state, timeout=8):
+    """三个 App 后端的「结构指纹」：下发域名 + 根路径响应骨架 + /api/1 响应。
+
+    只看结构不看内容：_t/total/缓存标记这类每次都会变的字段不参与，
+    避免每轮都误报「结构变化」；真改框架 / 改路由 / 换域名才会变。
     """
     targets = []
 
@@ -272,19 +291,18 @@ def probe_app_fingerprints(state, timeout=8):
     fps = dict(state.get("fp") or {})
     new_fps, changes = {}, []
     for label, dom, src in targets:
-        root = None
+        root = b""
         try:
             req = urllib.request.Request(dom + "/", headers={"User-Agent": UA_OK})
-            root = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:120]
+            root = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:2000]
         except Exception:
             root = b""
         rt = probe_biz_route(dom, timeout)
-        sig = "%s|%s|%s" % (dom, hashlib.sha1(root).hexdigest()[:8],
-                            rt[0] if rt else "no-route")
-        fp = hashlib.sha1(sig.encode()).hexdigest()[:10]
+        sig = "v2|%s|%s|%s" % (dom, _json_shape(root), rt[0] if rt else "no-route")
+        fp = "v2-" + hashlib.sha1(sig.encode()).hexdigest()[:10]
         new_fps[label] = fp
         old = fps.get(label)
-        if old and old != fp:
+        if old and old != fp and str(old).startswith("v2-"):
             changes.append(label)
             print("  [结构变化] %s 指纹 %s → %s（域名 %s）" % (label, old, fp, dom))
         else:
@@ -659,6 +677,19 @@ GF_NAME_ALERT_JAR = "干饭🍚小苹果（⚠️有新jar·看仓库）"
 GF_NAME_ALERT_FP = "干饭🍚小苹果（⚠️后端有变·看仓库）"
 
 
+def _until_ts(v):
+    """alert_until 兼容数字时间戳与常见字符串写法，坏值当 0。"""
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                return datetime.datetime.strptime(v.strip(), fmt).timestamp()
+            except Exception:
+                continue
+    return 0.0
+
+
 def update_alert(state, jar_info=None, fp_changes=None, days=7, fp_days=3):
     """有新 jar 或后端结构变化时，把告警状态记进 state，并用站名提示（不看仓库也能看到）。"""
     now = time.time()
@@ -675,11 +706,11 @@ def update_alert(state, jar_info=None, fp_changes=None, days=7, fp_days=3):
             jars[name] = md5
     if fp_changes:
         reasons.append("结构变化:%s" % "/".join(fp_changes))
-        state["alert_until"] = max(state.get("alert_until", 0), now + fp_days * 86400)
+        state["alert_until"] = max(_until_ts(state.get("alert_until")), now + fp_days * 86400)
     state["jars"] = jars
     if reasons:
         state["alert_reason"] = "、".join(reasons)
-    active = now < float(state.get("alert_until", 0) or 0)
+    active = now < _until_ts(state.get("alert_until"))
     if active:
         print("  [告警] 站名已标记：%s（到期前每次都会显示）" % (state.get("alert_reason") or "-"))
     elif state.get("alert_reason"):
@@ -793,7 +824,8 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
         lines.append("### 站名告警")
         lines.append("")
         if alert_on:
-            lines.append("第一条已改成 `%s`，原因：%s（到期自动恢复）" % (GF_NAME_ALERT, alert_reason or "-"))
+            _label = GF_NAME_ALERT_JAR if ("新jar" in (alert_reason or "")) else GF_NAME_ALERT_FP
+            lines.append("第一条已改成 `%s`，原因：%s（到期自动恢复）" % (_label, alert_reason or "-"))
         else:
             lines.append("未标记。")
     with open(path, "w", encoding="utf-8") as f:
