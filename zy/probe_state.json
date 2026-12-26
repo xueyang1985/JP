@@ -1,12 +1,13 @@
 {
-  "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，勿手改",
-  "updated": "2026-12-26 13:15:13",
+  "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，fp 是 App 后端结构指纹，勿手改",
+  "updated": "2026-12-26 13:57:10",
   "home": [
     "干饭",
     "行动",
     "jinpai1",
     "花生",
     "比特",
+    "橘汁",
     "shucai",
     "KanJu",
     "韩剧",
@@ -40,7 +41,7 @@
     "jzc": 0,
     "ffzy": 0,
     "wsy": 0,
-    "vidz": 2,
+    "vidz": 3,
     "mj_360": 0,
     "zuidapi": 0,
     "iqiyi": 0,
@@ -65,5 +66,10 @@
     "wsy",
     "zuidapi"
   ],
-  "demoted": []
+  "demoted": [],
+  "fp": {
+    "ganfan": "3605180524",
+    "xingdong": "bbc9d096a6",
+    "juzhi": "71564bf443"
+  }
 }

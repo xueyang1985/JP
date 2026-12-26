@@ -1,12 +1,17 @@
 # 自动探活心跳（GitHub Actions 每天北京时间 06:30 / 18:30 更新）
-last_run: 2026-12-26 13:15:13 (Asia/Shanghai)
+last_run: 2026-12-26 13:57:10 (Asia/Shanghai)
 ganfan_domain: http://122.228.193.199:30399
 ganfan_alive: 1
 xingdong_domain: http://43.241.18.119:18004
 xingdong_alive: 1
-jinpai_alive: 8
-jinpai_first: https://x8kb9k8.com
+jinpai_alive: 9
+jinpai_first: https://www.jiabaide.cn
 collector_alive: 13/14
 other_sites_dead: 流映🎬4K, 🎬VIDZ┃资源
 status: OK
 demoted: 无
+jar_local: 2e31d0d5
+jar_watch_xyspd: md5=440f930e appdrama2=否
+jar_watch_xiayede: md5=fe4453de appdrama2=否
+jar_update: 无
+app_structure_changed: 无
