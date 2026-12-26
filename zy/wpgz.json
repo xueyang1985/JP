@@ -134,24 +134,6 @@
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
     },
     {
-      "key": "泡沫",
-      "name": "泡沫🫧4K",
-      "type": 3,
-      "jar": "./spider-gx.jar;md5;322eb74e7c0bb9d768e690f13ece6af1",
-      "api": "csp_Pomo",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "site": [
-          "https://pomo.mom",
-          "https://pomo4k.mom",
-          "https://www.omo1.cc",
-          "https://www.omo2.cc",
-          "https://www.omo3.cc"
-        ]
-      }
-    },
-    {
       "key": "KanJu",
       "name": "流映🎬4K",
       "type": 3,
@@ -167,95 +149,6 @@
       }
     },
     {
-      "key": "FishMuou",
-      "name": "木偶🪵4K",
-      "type": 3,
-      "jar": "./spider-gx.jar;md5;322eb74e7c0bb9d768e690f13ece6af1",
-      "api": "csp_FishCloud",
-      "searchable": 1,
-      "ext": {
-        "site": [
-          "https://www.muoua.top",
-          "https://333.333291.xyz",
-          "https://666.666291.xyz"
-        ]
-      }
-    },
-    {
-      "key": "新6V",
-      "name": "新6V🧲磁力",
-      "type": 3,
-      "api": "csp_SixVGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "ext": "http://www.xb6v.com/"
-    },
-    {
-      "key": "玩偶",
-      "name": "玩偶⛅弹幕4K",
-      "type": 3,
-      "api": "csp_WoGGGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "timeout": 30,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "ext": {}
-    },
-    {
-      "key": "荐片",
-      "name": "荐片🐭P2P",
-      "type": 3,
-      "api": "csp_JPJGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "timeout": 10,
-      "playerType": 2,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0
-    },
-    {
-      "key": "seed",
-      "name": "聚剧剧💡三盘",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_SeedhubGuard",
-      "ext": "5++kwLhNYm9UrO9wh7Dl7eKamTee4s/5",
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 0,
-      "indexs": 0
-    },
-    {
-      "key": "AiDj",
-      "name": "短剧",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_AiDjGuard",
-      "ext": {
-        "type": "video",
-        "name": "短剧",
-        "DanMu": false
-      },
-      "indexs": 0,
-      "quickSearch": 1,
-      "searchable": 1,
-      "changeable": 0
-    },
-    {
-      "key": "粤迷",
-      "name": "粤迷🦊港剧",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_MaiDuiDuiGuard",
-      "timeout": 10,
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1
-    },
-    {
       "key": "韩剧",
       "name": "韩迷🐱外剧",
       "type": 3,
@@ -265,19 +158,6 @@
       "searchable": 1,
       "quickSearch": 1,
       "changeable": 1
-    },
-    {
-      "key": "Lib",
-      "name": "立播🌟秒播",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_LibvioGuard",
-      "searchable": 1,
-      "quickSearch": 1,
-      "changeable": 1,
-      "ext": {
-        "from": "4k|auto"
-      }
     },
     {
       "key": "文采",
@@ -364,19 +244,6 @@
     },
     {
       "key": "看球",
-      "name": "⚽八八┃看球",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_KanqiuGuard",
-      "timeout": 10,
-      "searchable": 0,
-      "changeable": 0,
-      "style": {
-        "type": "list"
-      }
-    },
-    {
-      "key": "看球",
       "name": "⚽手机看球",
       "type": 3,
       "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
@@ -403,59 +270,6 @@
       "changeable": 0,
       "ext": {
         "json": "https://nos.netease.com/ysf/5af5fbe12a88b7c45aa1c21e6551826c.txt"
-      }
-    },
-    {
-      "key": "Aid",
-      "name": "🚑急救┃教学",
-      "type": 3,
-      "api": "csp_FirstAidGuard",
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "searchable": 0,
-      "quickSearch": 0,
-      "changeable": 0,
-      "style": {
-        "type": "rect",
-        "ratio": 3.8
-      }
-    },
-    {
-      "key": "csp_SP360",
-      "name": "360📺官源",
-      "type": 3,
-      "api": "csp_SP360",
-      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c"
-    },
-    {
-      "key": "csp_少儿",
-      "name": "📚┃少儿┃教育",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_Bili",
-      "playerType": 2,
-      "ext": {
-        "json": "https://img2.gelonghui.com/library/1903b-eb0f1675-2437-4e72-bcf0-427b1626d79fnull",
-        "cookie": ""
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.333
-      }
-    },
-    {
-      "key": "csp_小学",
-      "name": "📚┃小学┃课堂",
-      "type": 3,
-      "jar": "./spider-guard.jar;md5;9d27dfc2e257edd2f1a0f34a115be155",
-      "api": "csp_Bili",
-      "playerType": 2,
-      "ext": {
-        "json": "https://img2.gelonghui.com/library/a1140-144855fe-3eaa-44f3-b689-6812c233de54null",
-        "cookie": ""
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.333
       }
     },
     {
