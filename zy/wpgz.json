@@ -90,6 +90,24 @@
       "changeable": 1
     },
     {
+      "key": "hongniu",
+      "name": "🌼红牛┃资源",
+      "type": 1,
+      "api": "https://www.hongniuzy2.com/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
+      "key": "zuidapi",
+      "name": "☀最大┃资源",
+      "type": 1,
+      "api": "https://api.zuidapi.com/api.php/provide/vod",
+      "searchable": 1,
+      "quickSearch": 0,
+      "filterable": 0
+    },
+    {
       "key": "jinpai2",
       "name": "金牌影视②",
       "type": 3,
