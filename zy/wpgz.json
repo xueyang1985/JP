@@ -53,11 +53,11 @@
       "ext": {
         "site": [
           "https://www.sunnafh.com",
-          "https://www.x8kb9k8.com",
           "https://m.sunnafh.com",
+          "https://x8kb9k8.com",
+          "https://www.x8kb9k8.com",
           "https://www.jpyy.com",
           "https://jpyy.com",
-          "https://x8kb9k8.com",
           "https://m.x8kb9k8.com",
           "https://m.jpyy.com"
         ]
@@ -99,14 +99,14 @@
       "filterable": 1,
       "ext": {
         "site": [
-          "https://m.sunnafh.com",
+          "https://x8kb9k8.com",
+          "https://www.x8kb9k8.com",
           "https://www.jpyy.com",
           "https://jpyy.com",
-          "https://x8kb9k8.com",
           "https://m.x8kb9k8.com",
           "https://m.jpyy.com",
           "https://www.sunnafh.com",
-          "https://www.x8kb9k8.com"
+          "https://m.sunnafh.com"
         ]
       },
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
@@ -121,14 +121,14 @@
       "filterable": 1,
       "ext": {
         "site": [
+          "https://www.jpyy.com",
           "https://jpyy.com",
-          "https://x8kb9k8.com",
           "https://m.x8kb9k8.com",
           "https://m.jpyy.com",
           "https://www.sunnafh.com",
-          "https://www.x8kb9k8.com",
           "https://m.sunnafh.com",
-          "https://www.jpyy.com"
+          "https://x8kb9k8.com",
+          "https://www.x8kb9k8.com"
         ]
       },
       "jar": "./wp_gz_spider.jar;md5;3dfe5140a3994e8e11b8e683584bde8d"
