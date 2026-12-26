@@ -349,26 +349,6 @@
       "ext": "uqGL1bNENExT7/hGxpSE5qU="
     },
     {
-      "key": "csp_FeiMaoUC",
-      "name": "闪电⚡优汐",
-      "type": 3,
-      "jar": "./spider-pandaq.jar;md5;4352ec15dbd1601f601249f831c2e87c",
-      "api": "csp_Duopan",
-      "filterable": 1,
-      "timeout": 30,
-      "ext": {
-        "site_urls": [
-          "http://sd.sduc.live/",
-          "http://go.sduc.store/"
-        ],
-        "threadinfo": {
-          "chunksize": 512,
-          "threads": 16
-        },
-        "url_key": "FeiMaoUC"
-      }
-    },
-    {
       "key": "MTV1",
       "name": "️易听音乐🎙带歌词",
       "type": 3,
