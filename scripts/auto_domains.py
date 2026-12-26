@@ -75,6 +75,17 @@ XD_FALLBACK_DOMAIN = "http://43.241.18.119:18004"
 JP_KEY = "cb808529bae6b6be45ecfab29a4889bc"
 JP_DEVICE = "63ffad23-a598-4f96-85d7-7bf5f3e4a0a2"
 
+# 橘汁（第三条命）：同一个 gf_spider.jar 的第三个 App，后端 https://vip1.hzhcbkj.cn
+JZ_SITE = "https://1848463092.cdn.123clouddisk.com/1848463092/cct/az.txt"
+JZ_FALLBACK_DOMAIN = "https://vip1.hzhcbkj.cn"
+
+# 公开合集 jar：跟着看有没有出含 AppDrama2 的新版（干饭/行动/橘汁共用那份 jar）
+JAR_WATCH = [
+    ("xyspd", "https://gh-proxy.com/raw.githubusercontent.com/lubin776/xyspd/refs/heads/master/spider.jar"),
+    ("xiayede", "https://gitee.com/xiayede/tvbox/raw/master/spider.jar"),
+]
+GF_JAR_LOCAL = "gf_spider.jar"
+
 CTX = ssl.create_default_context()
 CTX.check_hostname = False
 CTX.verify_mode = ssl.CERT_NONE
@@ -224,6 +235,85 @@ def probe_app_backend(site, fallback, label, timeout=10):
 def probe_xingdong(timeout=10):
     """行动（华谊）：gf_spider.jar 的第二个 App，独立后端，用来兜干饭挂了的情况。"""
     return probe_app_backend(XD_SITE, XD_FALLBACK_DOMAIN, "行动", timeout)
+
+
+def probe_biz_route(dom, timeout=8):
+    """业务路由探针：/api/<id> 是这类 App 后端的固定路由。
+
+    只看「路由还在不在」和「响应结构指纹」，不解析内容——用来发现上游改版，
+    而不是判断能不能拉到片单（那需要签名密钥，静态逆不出来）。
+    """
+    try:
+        req = urllib.request.Request(dom + "/api/1", headers={"User-Agent": UA_OK})
+        body = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:120]
+    except Exception:
+        return None
+    fp = hashlib.sha1(body).hexdigest()[:10]
+    shape = body.decode("utf-8", "ignore")
+    return fp, shape
+
+
+def probe_app_fingerprints(state, timeout=8):
+    """三个 App 后端的「结构指纹」：下发域名 + 根路径响应 + /api/1 响应。
+
+    三者任一变化就说明上游动过东西（换域名 / 换框架 / 改路由），
+    提前给信号，比等播放不了再发现早一轮。
+    """
+    targets = []
+
+    def add(label, site, fallback):
+        dom, src = site_domain(site, fallback, label, timeout)
+        targets.append((label, dom, src))
+
+    add("ganfan", GF_SITE, GF_FALLBACK_DOMAIN)
+    add("xingdong", XD_SITE, XD_FALLBACK_DOMAIN)
+    add("juzhi", JZ_SITE, JZ_FALLBACK_DOMAIN)
+
+    fps = dict(state.get("fp") or {})
+    new_fps, changes = {}, []
+    for label, dom, src in targets:
+        root = None
+        try:
+            req = urllib.request.Request(dom + "/", headers={"User-Agent": UA_OK})
+            root = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()[:120]
+        except Exception:
+            root = b""
+        rt = probe_biz_route(dom, timeout)
+        sig = "%s|%s|%s" % (dom, hashlib.sha1(root).hexdigest()[:8],
+                            rt[0] if rt else "no-route")
+        fp = hashlib.sha1(sig.encode()).hexdigest()[:10]
+        new_fps[label] = fp
+        old = fps.get(label)
+        if old and old != fp:
+            changes.append(label)
+            print("  [结构变化] %s 指纹 %s → %s（域名 %s）" % (label, old, fp, dom))
+        else:
+            print("  [指纹] %-9s %s dom=%s route=%s" % (label, fp, dom, "ok" if rt else "无"))
+    return new_fps, changes
+
+
+def watch_public_jars(timeout=60):
+    """看公开合集 jar 有没有出新版（尤其是否开始包含 AppDrama2）。"""
+    rows = []
+    local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "zy", GF_JAR_LOCAL)
+    if not os.path.isfile(local):
+        local = GF_JAR_LOCAL
+    local_md5 = None
+    if os.path.isfile(local):
+        local_md5 = hashlib.md5(open(local, "rb").read()).hexdigest()
+    for name, url in JAR_WATCH:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA_PC})
+            blob = urllib.request.urlopen(req, timeout=timeout, context=CTX).read()
+            md5 = hashlib.md5(blob).hexdigest()
+            has2 = b"AppDrama2" in blob
+            rows.append((name, md5, has2, len(blob)))
+            print("  [jar监测] %-9s md5=%s 含AppDrama2=%s %.1fKB"
+                  % (name, md5[:8], "是" if has2 else "否", len(blob) / 1024))
+        except Exception as e:
+            rows.append((name, "-", None, 0))
+            print("  [jar监测] %s 抓取失败 %s" % (name, type(e).__name__))
+    return local_md5, rows
 
 
 def alive(list_, fn, label, retries=1):
@@ -468,17 +558,19 @@ def load_state(path):
     st.setdefault("home", [])
     st.setdefault("fails", {})
     st.setdefault("seen_alive", [])
+    st.setdefault("fp", {})
     return st
 
 
-def save_state(path, home, fails, demoted, seen_alive):
+def save_state(path, home, fails, demoted, seen_alive, fp):
     data = {
-        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，勿手改",
+        "note": "自动排位状态：home 是原始位次，fails 是采集站连续失败次数，seen_alive 是曾经探活成功过的站，fp 是 App 后端结构指纹，勿手改",
         "updated": now_cst(),
         "home": home,
         "fails": fails,
         "seen_alive": sorted(seen_alive),
         "demoted": demoted,
+        "fp": fp or {},
     }
     d = os.path.dirname(os.path.abspath(path))
     if d and not os.path.isdir(d):
@@ -561,7 +653,7 @@ def now_cst():
 
 
 def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None,
-                  col_rows=None, demoted=None):
+                  col_rows=None, demoted=None, jar_info=None, fp_changes=None):
     ok = bool(gf_ok) and bool(j_real)
     lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
@@ -616,13 +708,33 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
         lines.append("| --- | --- | --- |")
         for name, hit, total, first in ext_rows:
             lines.append("| %s | %d/%d | %s |" % (name, hit, total, first or "全不通，建议手删"))
+    if fp_changes is not None:
+        lines.append("")
+        lines.append("### App 后端结构指纹（干饭 / 行动 / 橘汁）")
+        lines.append("")
+        if fp_changes:
+            lines.append("**有变化**：%s —— 上游可能换了域名/框架/路由，建议复测播放。" % "、".join(fp_changes))
+        else:
+            lines.append("本次无变化（域名、根路径响应、/api/1 路由均与上次一致）。")
+    if jar_info:
+        local_md5, rows = jar_info
+        lines.append("")
+        lines.append("### 公开合集 jar 跟版监测")
+        lines.append("")
+        lines.append("| 合集 | md5 | 含 AppDrama2 | 大小 |")
+        lines.append("| --- | --- | --- | --- |")
+        for name, md5, has2, size in rows:
+            lines.append("| %s | %s | %s | %.0f KB |" % (
+                name, (md5 or "-")[:8], {True: "✅ 是", False: "否"}.get(has2, "抓取失败"), size / 1024.0))
+        lines.append("")
+        lines.append("本地 `gf_spider.jar` md5：`%s`" % (local_md5 or "-"))
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("  汇总已写入 %s" % path)
 
 
 def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None,
-                    col_rows=None, demoted=None):
+                    col_rows=None, demoted=None, jar_info=None, fp_changes=None, jz_ok=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -642,6 +754,21 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=No
             [n for n, h, t, d in (col_rows or []) if h == 0]) or "无"),
         "status: %s" % ("OK" if ok else "FAILED（有站点全部探不到，已回退种子域名，请看 Actions 汇总）"),
         "demoted: %s" % (", ".join(demoted or []) or "无"),
+    ]
+    if jar_info:
+        local_md5, rows = jar_info
+        lines.append("jar_local: %s" % (local_md5[:8] if local_md5 else "-"))
+        for name, md5, has2, size in rows:
+            lines.append("jar_watch_%s: md5=%s appdrama2=%s" % (
+                name, (md5 or "-")[:8],
+                {True: "是", False: "否"}.get(has2, "抓取失败")))
+        hit = [name for name, md5, has2, size in rows if has2]
+        lines.append("jar_update: %s" % (
+            "发现含 AppDrama2 的公开合集：%s（比一下 md5 再决定要不要换）" % ", ".join(hit)
+            if hit else "无"))
+    if fp_changes is not None:
+        lines.append("app_structure_changed: %s" % (", ".join(fp_changes) or "无"))
+    lines += [
         "",
     ]
     d = os.path.dirname(os.path.abspath(path))
@@ -683,9 +810,11 @@ def main():
     if not j_alive:
         j_alive = SEED["jinpai"][:]
 
-    print("④ 载入配置 ...")
+    print("④ 载入配置与状态 ...")
     with open(args.json, encoding="utf-8") as f:
         conf_cur = json.load(f)
+    st_path = state_path_for(args.json, args.state)
+    state = load_state(st_path)
 
     print("⑤ 巡检 ext 里写死域名的站点 ...")
     ext_rows = probe_ext_sites(conf_cur, max(5, args.timeout // 2))
@@ -693,26 +822,30 @@ def main():
     print("⑥ 实测采集站（api 为 http 的那批）...")
     col_rows, col_alive = probe_type1_sites(conf_cur, max(5, args.timeout // 2))
 
-    print("⑦ 按实测结果排位（连续 %d 次失败后置，恢复自动回位）..." % DEMOTE_AFTER)
-    st_path = state_path_for(args.json, args.state)
-    state = load_state(st_path)
+    print("⑦ 三个 App 后端结构指纹（干饭 / 行动 / 橘汁）...")
+    new_fps, fp_changes = probe_app_fingerprints(state, max(5, args.timeout // 2))
+
+    print("⑧ 公开合集 jar 跟版监测 ...")
+    jar_info = watch_public_jars(max(30, args.timeout * 2))
+
+    print("⑨ 按实测结果排位（连续 %d 次失败后置，恢复自动回位）..." % DEMOTE_AFTER)
     conf_cur, home, demoted, moved, seen_alive = apply_order(
         conf_cur, state["home"], state["fails"], col_alive, state["seen_alive"])
     if not args.dry_run:
-        save_state(st_path, home, state["fails"], demoted, seen_alive)
+        save_state(st_path, home, state["fails"], demoted, seen_alive, new_fps)
         print("  排位状态已写入 %s" % st_path)
 
-    print("⑧ 改写配置 ...")
+    print("⑩ 改写配置 ...")
     conf, conf_changed = rewrite(args.json, j_alive, args.dry_run, conf_cur)
 
     ok = gf_ok and bool(j_real)
     if args.summary:
         write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom,
-                      col_rows, demoted)
+                      col_rows, demoted, jar_info, fp_changes)
     if args.heartbeat:
         write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows,
-                        demoted)
-    print("⑨ 完成。壳子里重新加载一次配置即可生效。")
+                        demoted, jar_info, fp_changes)
+    print("⑪ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
 
