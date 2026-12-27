@@ -273,10 +273,14 @@ def _json_shape(body):
 
 
 def probe_app_fingerprints(state, timeout=8):
-    """三个 App 后端的「结构指纹」：下发域名 + 根路径响应骨架 + /api/1 响应。
+    """三个 App 后端的「结构指纹」+ 域名轮换检测。
 
-    只看结构不看内容：_t/total/缓存标记这类每次都会变的字段不参与，
-    避免每轮都误报「结构变化」；真改框架 / 改路由 / 换域名才会变。
+    指纹只看结构不看内容：_t/total/缓存标记这类每次都会变的字段不参与，
+    避免每轮都误报「结构变化」；真改框架 / 改路由才会变。
+
+    域名从指纹里摘出来单独记（state["dom"]）：上游按惯例轮换入口域名时，
+    结构一致就不告警，只在心跳里留一行「域名轮换」，免得虚警；
+    域名变了但结构也变了，仍然按「结构变化」告警。
     """
     targets = []
 
@@ -289,8 +293,10 @@ def probe_app_fingerprints(state, timeout=8):
     add("juzhi", JZ_SITE, JZ_FALLBACK_DOMAIN)
 
     fps = dict(state.get("fp") or {})
-    new_fps, changes = {}, []
+    doms = dict(state.get("dom") or {})
+    new_fps, new_doms, changes, rotations = {}, {}, [], []
     for label, dom, src in targets:
+        host = urllib.parse.urlsplit(dom).netloc.lower()
         root = b""
         try:
             req = urllib.request.Request(dom + "/", headers={"User-Agent": UA_OK})
@@ -298,16 +304,24 @@ def probe_app_fingerprints(state, timeout=8):
         except Exception:
             root = b""
         rt = probe_biz_route(dom, timeout)
-        sig = "v2|%s|%s|%s" % (dom, _json_shape(root), rt[0] if rt else "no-route")
-        fp = "v2-" + hashlib.sha1(sig.encode()).hexdigest()[:10]
+        live = bool(rt) and len(root) > 2
+        sig = "v3|%s|%s" % (_json_shape(root), rt[0] if rt else "no-route")
+        # 前缀带探活标记：ok / 探测失败。只有两边都探活成功才比结构，
+        # 免得一次网络抖动把「取不到响应」误判成「上游改结构」。
+        fp = ("v3o-" if live else "v3x-") + hashlib.sha1(sig.encode()).hexdigest()[:10]
         new_fps[label] = fp
+        new_doms[label] = host
         old = fps.get(label)
-        if old and old != fp and str(old).startswith("v2-"):
+        old_host = (doms.get(label) or "").lower()
+        if old and str(old).startswith("v3o-") and live and old != fp:
             changes.append(label)
             print("  [结构变化] %s 指纹 %s → %s（域名 %s）" % (label, old, fp, dom))
+        elif old_host and old_host != host:
+            rotations.append("%s:%s→%s" % (label, old_host, host))
+            print("  [域名轮换] %s %s → %s（不告警，结构见心跳）" % (label, old_host, host))
         else:
             print("  [指纹] %-9s %s dom=%s route=%s" % (label, fp, dom, "ok" if rt else "无"))
-    return new_fps, changes
+    return new_fps, changes, new_doms, rotations
 
 
 def watch_public_jars(timeout=60):
@@ -577,6 +591,7 @@ def load_state(path):
     st.setdefault("fails", {})
     st.setdefault("seen_alive", [])
     st.setdefault("fp", {})
+    st.setdefault("dom", {})
     st.setdefault("jars", {})
     st.setdefault("alert_until", 0)
     st.setdefault("alert_reason", "")
@@ -586,13 +601,15 @@ def load_state(path):
 def save_state(path, state):
     data = {
         "note": "自动排位状态：home 原始位次 / fails 连续失败次数 / seen_alive 曾成功过的站 / "
-                "fp 后端结构指纹 / jars 公开jar的md5 / alert_until 站名告警到期时间，勿手改",
+                "fp 后端结构指纹（只看结构，不含域名）/ dom 上次的下发域名 / jars 公开jar的md5 / "
+                "alert_until 站名告警到期时间，勿手改",
         "updated": now_cst(),
         "home": state["home"],
         "fails": state["fails"],
         "seen_alive": sorted(state["seen_alive"]),
         "demoted": state.get("demoted") or [],
         "fp": state.get("fp") or {},
+        "dom": state.get("dom") or {},
         "jars": state.get("jars") or {},
         "alert_until": state.get("alert_until", 0),
         "alert_reason": state.get("alert_reason", ""),
@@ -744,7 +761,7 @@ def now_cst():
 
 def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, xd_ok=None, xd_dom=None,
                   col_rows=None, demoted=None, jar_info=None, fp_changes=None, alert_on=None,
-                  alert_reason=None):
+                  alert_reason=None, rotations=None):
     ok = bool(gf_ok) and bool(j_real)
     lines = ["## 干饭 / 行动 / 金牌 探活汇总", ""]
     lines.append("时间：%s (北京时间)" % now_cst())
@@ -804,9 +821,12 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
         lines.append("### App 后端结构指纹（干饭 / 行动 / 橘汁）")
         lines.append("")
         if fp_changes:
-            lines.append("**有变化**：%s —— 上游可能换了域名/框架/路由，建议复测播放。" % "、".join(fp_changes))
+            lines.append("**有变化**：%s —— 上游可能换了框架/路由，建议复测播放。" % "、".join(fp_changes))
         else:
-            lines.append("本次无变化（域名、根路径响应、/api/1 路由均与上次一致）。")
+            lines.append("本次无结构变化（根路径响应、/api/1 路由均与上次一致）。")
+        if rotations:
+            lines.append("")
+            lines.append("域名轮换（结构一致，不告警）：%s" % "、".join(rotations))
     if jar_info:
         local_md5, rows = jar_info
         lines.append("")
@@ -835,7 +855,7 @@ def write_summary(path, gf_ok, gf_dom, j_real, j_used, changed, ext_rows=None, x
 
 def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=None, xd_dom=None,
                     col_rows=None, demoted=None, jar_info=None, fp_changes=None, alert_on=None,
-                    alert_reason=None):
+                    alert_reason=None, rotations=None):
     """每次运行都改写心跳文件：既防止公共仓库 60 天无活动被停用定时任务，也让仓库里能直接看到最近一次探活结果。"""
     ok = bool(gf_ok) and bool(j_real)
     lines = [
@@ -869,6 +889,8 @@ def write_heartbeat(path, gf_ok, gf_dom, j_real, j_used, ext_rows=None, xd_ok=No
             if hit else "无"))
     if fp_changes is not None:
         lines.append("app_structure_changed: %s" % (", ".join(fp_changes) or "无"))
+    if rotations is not None:
+        lines.append("domain_rotated: %s" % (", ".join(rotations) or "无"))
     if alert_on is not None:
         lines.append("alert_label: %s" % (
             ("已标记（%s）" % (alert_reason or "-")) if alert_on else "无"))
@@ -927,7 +949,7 @@ def main():
     col_rows, col_alive = probe_type1_sites(conf_cur, max(5, args.timeout // 2))
 
     print("⑦ 三个 App 后端结构指纹（干饭 / 行动 / 橘汁）...")
-    new_fps, fp_changes = probe_app_fingerprints(state, max(5, args.timeout // 2))
+    new_fps, fp_changes, new_doms, rotations = probe_app_fingerprints(state, max(5, args.timeout // 2))
 
     print("⑧ 公开合集 jar 跟版监测 ...")
     jar_info = watch_public_jars(max(30, args.timeout * 2))
@@ -939,6 +961,7 @@ def main():
     state["seen_alive"] = seen_alive
     state["demoted"] = demoted
     state["fp"] = new_fps
+    state["dom"] = new_doms
 
     alert_on = update_alert(state, jar_info, fp_changes)
     conf_cur = apply_alert_label(conf_cur, alert_on, state.get("alert_reason") or "")
@@ -952,10 +975,11 @@ def main():
     ok = gf_ok and bool(j_real)
     if args.summary:
         write_summary(args.summary, gf_ok, gf_dom, j_real, j_alive, conf_changed, ext_rows, xd_ok, xd_dom,
-                      col_rows, demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"))
+                      col_rows, demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"),
+                      rotations)
     if args.heartbeat:
         write_heartbeat(args.heartbeat, gf_ok, gf_dom, j_real, j_alive, ext_rows, xd_ok, xd_dom, col_rows,
-                        demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"))
+                        demoted, jar_info, fp_changes, alert_on, state.get("alert_reason"), rotations)
     print("⑪ 完成。壳子里重新加载一次配置即可生效。")
     return 0 if ok else 1
 
