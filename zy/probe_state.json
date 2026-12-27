@@ -1,6 +1,6 @@
 {
   "note": "自动排位状态：home 原始位次 / fails 连续失败次数 / seen_alive 曾成功过的站 / fp 后端结构指纹 / jars 公开jar的md5 / alert_until 站名告警到期时间，勿手改",
-  "updated": "2026-12-27 09:45:44",
+  "updated": "2026-12-28 01:05:24",
   "home": [
     "干饭",
     "行动",
@@ -41,7 +41,7 @@
     "jzc": 0,
     "ffzy": 0,
     "wsy": 0,
-    "vidz": 7,
+    "vidz": 8,
     "mj_360": 0,
     "zuidapi": 0,
     "iqiyi": 0,
@@ -70,12 +70,12 @@
   "fp": {
     "ganfan": "v2-62ff1be844",
     "xingdong": "v2-6aa46b83b3",
-    "juzhi": "v2-a47b1f2aa5"
+    "juzhi": "v2-6743306750"
   },
   "jars": {
     "xyspd": "440f930ef3fe699051b53f1d02d575ce",
     "xiayede": "fe4453de37e019ce659307370381df97"
   },
-  "alert_until": 0,
-  "alert_reason": ""
+  "alert_until": 1798650324.208716,
+  "alert_reason": "结构变化:juzhi"
 }
