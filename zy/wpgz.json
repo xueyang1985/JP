@@ -4,7 +4,7 @@
   "sites": [
     {
       "key": "干饭",
-      "name": "干饭🍚小苹果（默认）",
+      "name": "干饭🍚小苹果（⚠️后端有变·看仓库）",
       "type": 3,
       "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
       "api": "csp_AppDrama2",
@@ -53,17 +53,19 @@
       "ext": {
         "site": [
           "https://www.hkybqufgh.com",
+          "https://www.sizhengxt.com",
+          "https://m.hkybqufgh.com",
           "https://x8kb9k8.com",
           "https://y2s52n7.com",
-          "https://m.sunnafh.com",
-          "https://www.y2s52n7.com",
-          "https://www.sunnafh.com",
-          "https://m.hkybqufgh.com",
-          "https://www.x8kb9k8.com",
+          "https://www.jiabaide.cn",
           "https://jpyy.com",
-          "https://m.x8kb9k8.com",
           "https://www.jpyy.com",
+          "https://www.y2s52n7.com",
+          "https://m.sunnafh.com",
           "https://m.y2s52n7.com",
+          "https://www.sunnafh.com",
+          "https://www.x8kb9k8.com",
+          "https://m.x8kb9k8.com",
           "https://m.jpyy.com"
         ]
       }
