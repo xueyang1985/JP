@@ -4,7 +4,7 @@
   "sites": [
     {
       "key": "干饭",
-      "name": "干饭🍚小苹果（⚠️后端有变·看仓库）",
+      "name": "干饭🍚小苹果（默认）",
       "type": 3,
       "jar": "./gf_spider.jar;md5;2e31d0d5a96f6af940d1e9f6d926b169",
       "api": "csp_AppDrama2",
