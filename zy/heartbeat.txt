@@ -1,11 +1,11 @@
 # 自动探活心跳（GitHub Actions 每天北京时间 06:30 / 18:30 更新）
-last_run: 2026-12-30 10:52:51 (Asia/Shanghai)
+last_run: 2026-12-31 01:55:07 (Asia/Shanghai)
 ganfan_domain: http://122.228.193.199:30399
 ganfan_alive: 1
 xingdong_domain: http://43.241.18.119:18004
 xingdong_alive: 1
-jinpai_alive: 14
-jinpai_first: https://www.x8kb9k8.com
+jinpai_alive: 13
+jinpai_first: https://www.sunnafh.com
 collector_alive: 12/14
 other_sites_dead: 流映🎬4K, 🎬VIDZ┃资源, 💞爱丹┃资源
 status: OK
@@ -15,5 +15,5 @@ jar_watch_xyspd: md5=440f930e appdrama2=否
 jar_watch_xiayede: md5=fe4453de appdrama2=否
 jar_update: 无
 app_structure_changed: 无
-domain_rotated: 无
+domain_rotated: juzhi:juziappcc.hzhcbkj.cn→vip1.hzhcbkj.cn
 alert_label: 无
